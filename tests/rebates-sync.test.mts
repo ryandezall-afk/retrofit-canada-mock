@@ -12,6 +12,7 @@ import {
   isTrustedProgramUrl,
   reconcileProgramSlugs,
   scanRebatesForRegion,
+  stripHtmlToText,
   syncRebatePrograms,
   type ScannedRebateProgram,
 } from "../lib/retrofit-canada/rebate-sync";
@@ -377,6 +378,114 @@ check(
   "original slug remains active without duplicate rows after drift",
   dbAfterDrift.length === 1 && dbAfterDrift[0].id === "cghl",
   dbAfterDrift
+);
+
+// 9. HTML nav/header/footer stripping & <main> extraction
+const noisyHtml = `
+  <html>
+    <body>
+      <header><nav>${"Home About Programs Contact Menu Item ".repeat(150)}</nav></header>
+      <main>${"CleanBC Better Homes heat pump grant up to $6,000 for switching from fossil fuels. ".repeat(4)}</main>
+      <footer>Copyright 2026 Province Footer Link</footer>
+    </body>
+  </html>
+`;
+const cleanedHtml = stripHtmlToText(noisyHtml);
+check(
+  "stripHtmlToText drops header/nav/footer and keeps <main> rebate text",
+  !cleanedHtml.includes("Menu Item") &&
+    !cleanedHtml.includes("Footer Link") &&
+    cleanedHtml.includes("CleanBC Better Homes heat pump grant up to $6,000"),
+  cleanedHtml.slice(0, 160)
+);
+
+// 10. Province dropout protection when another region's pages fail to fetch
+await admin.from("rebate_programs").upsert(
+  {
+    slug: "bc-cleanbc",
+    name: "CleanBC Better Homes",
+    level: "Provincial",
+    province: "BC",
+    summary: "BC heat pump rebates.",
+    estimated_value: "Up to $6,000",
+    eligibility_notes: "BC homeowners.",
+    eligible_upgrades: ["Heat Pump"],
+    url: "https://www.betterhomesbc.ca/",
+    source_urls: ["https://www.betterhomesbc.ca/"],
+    status: "active",
+    content_hash: "bc-hash",
+    is_active: true,
+    last_verified_at: "2027-01-03T10:00:00Z",
+    updated_at: "2027-01-03T10:00:00Z",
+  },
+  { onConflict: "slug" }
+);
+
+const prevSearchGrounding = process.env.GEMINI_SEARCH_GROUNDING;
+delete process.env.GEMINI_SEARCH_GROUNDING;
+const partialFetch = (async (input: RequestInfo | URL) => {
+  const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
+  if (url.startsWith("https://ceip.abmunis.ca")) {
+    return new Response(
+      `<html><body><main>${"CEIP Alberta municipal clean energy financing program for Alberta homes. ".repeat(5)}</main></body></html>`,
+      { status: 200, headers: { "content-type": "text/html" } }
+    );
+  }
+  if (url.includes("generativelanguage.googleapis.com")) {
+    return new Response(
+      JSON.stringify({
+        candidates: [
+          {
+            content: {
+              parts: [
+                {
+                  text: JSON.stringify({
+                    programs: [
+                      {
+                        slug: "ab-ceip",
+                        name: "CEIP Alberta",
+                        level: "Municipal",
+                        province: "AB",
+                        summary: "Property tax financing.",
+                        estimatedValue: "Up to 100%",
+                        eligibilityNotes: "Participating municipalities.",
+                        eligibleUpgrades: ["Air Sealing"],
+                        url: "https://ceip.abmunis.ca/",
+                        status: "active",
+                      },
+                    ],
+                  }),
+                },
+              ],
+            },
+          },
+        ],
+      }),
+      { status: 200, headers: { "content-type": "application/json" } }
+    );
+  }
+  return new Response("Forbidden", { status: 403 });
+}) as typeof fetch;
+
+const resPartial = await syncRebatePrograms(admin, {
+  now: new Date("2027-02-05T10:00:00Z"),
+  trigger: "cron",
+  scanOptions: { apiKey: "fake-key", fetchImpl: partialFetch },
+});
+if (prevSearchGrounding !== undefined) process.env.GEMINI_SEARCH_GROUNDING = prevSearchGrounding;
+
+check(
+  "sync succeeds without deactivating unfetched provinces",
+  resPartial.status === "success" && resPartial.deactivated === 0,
+  resPartial
+);
+
+resetRebatesCacheForTests();
+const bcAfterPartial = await getMatchingRebatesAsync("BC");
+check(
+  "unfetched BC & Federal programs remain active after partial fetch",
+  bcAfterPartial.some((r) => r.id === "cghl") && bcAfterPartial.some((r) => r.id === "bc-cleanbc"),
+  bcAfterPartial
 );
 
 await pg.close();

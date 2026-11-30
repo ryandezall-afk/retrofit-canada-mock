@@ -298,12 +298,16 @@ function extractGeminiText(response: GeminiGenerateResponse): string {
     .trim();
 }
 
-function stripHtmlToText(html: string): string {
+function cleanHtmlFragment(html: string): string {
   return html
     .replace(/<script[\s\S]*?<\/script>/gi, " ")
     .replace(/<style[\s\S]*?<\/style>/gi, " ")
     .replace(/<noscript[\s\S]*?<\/noscript>/gi, " ")
     .replace(/<svg[\s\S]*?<\/svg>/gi, " ")
+    .replace(/<header[\s\S]*?<\/header>/gi, " ")
+    .replace(/<nav[\s\S]*?<\/nav>/gi, " ")
+    .replace(/<footer[\s\S]*?<\/footer>/gi, " ")
+    .replace(/<aside[\s\S]*?<\/aside>/gi, " ")
     .replace(/<[^>]+>/g, " ")
     .replace(/&nbsp;|&#160;/gi, " ")
     .replace(/&amp;/gi, "&")
@@ -311,6 +315,15 @@ function stripHtmlToText(html: string): string {
     .replace(/&mdash;|&#8212;/gi, "-")
     .replace(/\s+/g, " ")
     .trim();
+}
+
+export function stripHtmlToText(html: string): string {
+  const mainMatch = html.match(/<main\b[^>]*>([\s\S]*?)<\/main>/i);
+  if (mainMatch) {
+    const mainText = cleanHtmlFragment(mainMatch[1]);
+    if (mainText.length >= 200) return mainText;
+  }
+  return cleanHtmlFragment(html);
 }
 
 interface FetchedOfficialPage {
@@ -351,7 +364,7 @@ async function fetchOfficialPages(
       }
       const text = stripHtmlToText(html);
       if (text.length < 200) return null;
-      return { regionCode, url: finalUrl, text: text.slice(0, 3500) };
+      return { regionCode, url: finalUrl, text: text.slice(0, 6000) };
     })
   );
 
@@ -720,9 +733,15 @@ export async function scanRebatesForRegion(
   }
 }
 
-export async function scanAllCanadianRebates(
+interface RebateScanBatchResult {
+  programs: ScannedRebateProgram[];
+  /** Provinces/regions that had at least one page fetched (or null when all regions were covered). */
+  fetchedProvinces: Set<string> | null;
+}
+
+async function scanAllCanadianRebatesWithCoverage(
   options: RebateScanOptions = {}
-): Promise<ScannedRebateProgram[]> {
+): Promise<RebateScanBatchResult> {
   const apiKey = options.apiKey ?? process.env.GEMINI_API_KEY?.trim() ?? "";
   if (!apiKey) {
     throw new Error("GEMINI_API_KEY is not configured.");
@@ -743,6 +762,7 @@ export async function scanAllCanadianRebates(
 
   if (!useSearchGrounding) {
     const pages = await fetchOfficialPages(REGION_TARGETS, fetchImpl, timeoutMs);
+    const fetchedProvinces = new Set(pages.map((p) => p.regionCode));
     const programs = await extractProgramsFromOfficialPages(
       REGION_TARGETS,
       pages,
@@ -753,18 +773,21 @@ export async function scanAllCanadianRebates(
       options.existingPrograms
     );
     addPrograms(programs);
-    return Array.from(bySlug.values());
+    return { programs: Array.from(bySlug.values()), fetchedProvinces };
   }
 
+  const covered = new Set<string>();
   for (let i = 0; i < REGION_TARGETS.length; i++) {
     try {
       const programs = await scanRebatesViaGrounding(REGION_TARGETS[i], options);
+      covered.add(REGION_TARGETS[i].code);
       addPrograms(programs);
     } catch (err) {
       // If Gemini Search Grounding isn't enabled or hits quota mid-way, scan remaining regions in one batch from official pages.
       if (!isGroundingFallbackStatus(err)) throw err;
       const remaining = REGION_TARGETS.slice(i);
       const pages = await fetchOfficialPages(remaining, fetchImpl, timeoutMs);
+      for (const page of pages) covered.add(page.regionCode);
       const programs = await extractProgramsFromOfficialPages(
         remaining,
         pages,
@@ -779,7 +802,14 @@ export async function scanAllCanadianRebates(
     }
   }
 
-  return Array.from(bySlug.values());
+  return { programs: Array.from(bySlug.values()), fetchedProvinces: covered };
+}
+
+export async function scanAllCanadianRebates(
+  options: RebateScanOptions = {}
+): Promise<ScannedRebateProgram[]> {
+  const { programs } = await scanAllCanadianRebatesWithCoverage(options);
+  return programs;
 }
 
 function contentHash(prog: ScannedRebateProgram): string {
@@ -884,14 +914,15 @@ export async function syncRebatePrograms(
       url: row.url as string,
     }));
 
-    const scannedPrograms = await (options.scanRebates ??
-      (() =>
-        scanAllCanadianRebates({
+    const scanResult: RebateScanBatchResult = options.scanRebates
+      ? { programs: await options.scanRebates(), fetchedProvinces: null }
+      : await scanAllCanadianRebatesWithCoverage({
           ...options.scanOptions,
           existingPrograms,
-        })))();
+        });
 
-    const programs = reconcileProgramSlugs(scannedPrograms, existingPrograms);
+    const programs = reconcileProgramSlugs(scanResult.programs, existingPrograms);
+    const { fetchedProvinces } = scanResult;
 
     if (programs.length === 0) {
       return await fail("Gemini rebate scan returned no valid trusted programs; nothing changed.");
@@ -903,7 +934,11 @@ export async function syncRebatePrograms(
 
     const bySlug = new Map((existing ?? []).map((row) => [row.slug as string, row]));
     const activeBefore = (existing ?? [])
-      .filter((row) => row.is_active)
+      .filter(
+        (row) =>
+          row.is_active &&
+          (fetchedProvinces === null || fetchedProvinces.has(row.province as string))
+      )
       .map((row) => row.slug as string);
     const toDeactivate = activeBefore.filter((slug) => !activeSlugs.has(slug));
 
