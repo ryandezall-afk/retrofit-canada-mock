@@ -1,3 +1,4 @@
+import { SLAB_ON_GRADE } from "@/data/questions";
 import { getFallbackRebates, getMatchingRebatesAsync } from "@/lib/rebates";
 import type { ValidatedAssessmentInput } from "@/lib/validation/assessment";
 import type {
@@ -106,13 +107,16 @@ export async function buildMockAssessmentResult(params: {
 
   // 2. Attic Insulation
   const attic = String(answers.atticInsulation ?? "");
-  if (!attic.includes("Well insulated")) {
+  const atticAlreadyDeep =
+    attic.startsWith("High") || attic.startsWith("Very high");
+  const hasNoAttic = attic.startsWith("Flat roof");
+  if (!atticAlreadyDeep && !hasNoAttic) {
     recommendations.push({
       rank: 2,
       title: "Attic Insulation Upgrade to R-60 (RSI 10.5)",
       category: "Insulation",
       priorityLabel:
-        attic.includes("Original") || attic.includes("Low")
+        attic.startsWith("Don't know") || attic.startsWith("Low")
           ? "High Impact"
           : "Recommended",
       rationale:
@@ -170,7 +174,7 @@ export async function buildMockAssessmentResult(params: {
   const foundation = String(answers.foundationType ?? "");
   const basementIns = String(answers.basementInsulation ?? "");
   if (
-    foundation !== "Slab-on-grade" &&
+    foundation !== SLAB_ON_GRADE &&
     (basementIns === "Uninsulated" || basementIns === "Unknown")
   ) {
     recommendations.push({
@@ -198,9 +202,8 @@ export async function buildMockAssessmentResult(params: {
   // 5. Windows or Electrical readiness
   const windows = String(answers.windowType ?? "");
   if (
-    windows.includes("Single pane") ||
-    windows.includes("Original") ||
-    windows.includes("Older double")
+    windows.startsWith("Older") ||
+    answers.windowsOriginal === "Yes"
   ) {
     recommendations.push({
       rank: recommendations.length + 1,

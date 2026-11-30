@@ -240,24 +240,29 @@ function isNonResidential(houseType: string): boolean {
   );
 }
 
-function matchesHouseType(
-  recordHouseType: string,
-  homeType?: string,
-  storeys?: string
-): boolean {
-  const hay = recordHouseType.toLowerCase();
-  const home = (homeType ?? "").toLowerCase();
-  const storey = (storeys ?? "").toLowerCase();
+/** Groups of Retrofit Canada house types that are built in a similar way. */
+function houseTypeFamily(houseType: string): string {
+  const t = houseType.toLowerCase();
+  if (t.startsWith("single-family")) return "single-family";
+  if (t.includes("mobile") || t.includes("manufactured")) return "factory-built";
+  if (t.includes("row") || t.includes("duplex") || t.includes("triplex")) return "attached";
+  return t;
+}
 
-  if (storey.includes("bungalow") && hay.includes("bungalow")) return true;
-  if (storey.includes("split") && hay.includes("split")) return true;
-  if (home.includes("duplex") && hay.includes("duplex")) return true;
-  if (home.includes("townhome") && (hay.includes("town") || hay.includes("row"))) {
-    return true;
-  }
-  if (home.includes("mobile") && hay.includes("manufactured")) return true;
-  if (home.includes("detached") && hay.includes("single-family")) return true;
-  return false;
+/**
+ * The homeowner's answer is saved with Retrofit Canada's own "Type of Building" value
+ * (see data/questions.ts), so an exact match means the same home type.
+ */
+function compareHouseType(
+  recordHouseType: string,
+  homeType?: string
+): "same" | "similar" | "different" {
+  const home = (homeType ?? "").trim().toLowerCase();
+  if (!home || home === "other") return "different";
+  if (recordHouseType.trim().toLowerCase() === home) return "same";
+  return houseTypeFamily(recordHouseType) === houseTypeFamily(home)
+    ? "similar"
+    : "different";
 }
 
 export async function findMatchingCaseStudies(
@@ -281,7 +286,6 @@ export async function findMatchingCaseStudies(
   );
   const targetYear = estimateTargetYear(answers);
   const homeType = typeof answers.homeType === "string" ? answers.homeType : "";
-  const storeys = typeof answers.storeys === "string" ? answers.storeys : "";
 
   // The library also holds offices, utilities and large "Part 3" buildings; never offer
   // those as comparables for a house, unless nothing else is available.
@@ -302,8 +306,12 @@ export async function findMatchingCaseStudies(
       reasons.push("Includes energy & financial metrics");
     }
 
-    if (matchesHouseType(record.houseType, homeType, storeys)) {
+    const houseTypeMatch = compareHouseType(record.houseType, homeType);
+    if (houseTypeMatch === "same") {
       score += 22;
+      reasons.push(`Same home type (${record.houseType})`);
+    } else if (houseTypeMatch === "similar") {
+      score += 11;
       reasons.push(`Similar home style (${record.houseType})`);
     }
 
