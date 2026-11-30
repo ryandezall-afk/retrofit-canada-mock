@@ -3,8 +3,12 @@
 import { NextRequest } from "next/server";
 import { createPgliteFetch } from "./helpers/pglite-rest.mjs";
 import { createSupabaseLikeDb } from "./helpers/supabase-like-db.mjs";
-import { GET as syncRebatesRoute } from "../app/api/cron/sync-rebates/route";
 import {
+  GET as syncRebatesRoute,
+  POST as syncRebatesPostRoute,
+} from "../app/api/cron/sync-rebates/route";
+import {
+  clearRebatesCache,
   getMatchingRebatesAsync,
   resetRebatesCacheForTests,
 } from "../lib/rebates";
@@ -78,6 +82,14 @@ check(
 check(
   "route refuses without CRON_SECRET",
   (await syncRebatesRoute(new NextRequest("http://localhost/api/cron/sync-rebates"))).status === 401
+);
+check(
+  "POST route refuses without CRON_SECRET",
+  (
+    await syncRebatesPostRoute(
+      new NextRequest("http://localhost/api/cron/sync-rebates", { method: "POST" })
+    )
+  ).status === 401
 );
 
 // 3. Configure PGlite Supabase
@@ -613,6 +625,69 @@ check(
     multiRegionPrograms[0].sourceUrls[0] === qcRenoclimatUrl &&
     !multiRegionPrograms[0].sourceUrls.some((u) => u.includes("canada.ca")),
   multiRegionPrograms[0].sourceUrls
+);
+
+// 13. Exposed city, eligibleUpgrades, and deterministic (level, name) sort order
+await admin.from("rebate_programs").upsert(
+  [
+    {
+      slug: "ab-calgary-ceip",
+      name: "Calgary Clean Energy Improvement Program",
+      level: "Municipal",
+      province: "AB",
+      city: "Calgary",
+      summary: "Municipal property-tax financing for Calgary homes.",
+      estimated_value: "Up to $50,000",
+      eligibility_notes: "Calgary residential property owners.",
+      eligible_upgrades: ["Air Sealing", "Heat Pump", "Solar PV"],
+      url: "https://www.calgary.ca/environment/programs/clean-energy-improvement-program.html",
+      source_urls: ["https://www.calgary.ca/environment/programs/clean-energy-improvement-program.html"],
+      status: "active",
+      content_hash: "calgary-hash",
+      is_active: true,
+      last_verified_at: "2027-02-05T10:00:00Z",
+      updated_at: "2027-02-05T10:00:00Z",
+    },
+    {
+      slug: "ab-aaa-grant",
+      name: "Alberta Attic Rebate",
+      level: "Municipal",
+      province: "AB",
+      city: null,
+      summary: "Municipal attic rebate.",
+      estimated_value: "$1,500",
+      eligibility_notes: "Alberta homes.",
+      eligible_upgrades: ["Insulation"],
+      url: "https://ceip.abmunis.ca/",
+      source_urls: ["https://ceip.abmunis.ca/"],
+      status: "active",
+      content_hash: "aaa-hash",
+      is_active: true,
+      last_verified_at: "2027-02-05T10:00:00Z",
+      updated_at: "2027-02-05T10:00:00Z",
+    },
+  ],
+  { onConflict: "slug" }
+);
+
+clearRebatesCache();
+const abSorted = await getMatchingRebatesAsync("AB");
+const calgaryMatch = abSorted.find((r) => r.id === "ab-calgary-ceip");
+const municipalOrder = abSorted.filter((r) => r.level === "Municipal").map((r) => r.name);
+check(
+  "getMatchingRebatesAsync returns city and eligibleUpgrades from Supabase",
+  calgaryMatch?.city === "Calgary" &&
+    Array.isArray(calgaryMatch?.eligibleUpgrades) &&
+    calgaryMatch.eligibleUpgrades.includes("Heat Pump"),
+  calgaryMatch
+);
+check(
+  "getMatchingRebatesAsync sorts deterministically by level then name",
+  municipalOrder.length === 3 &&
+    municipalOrder[0] === "Alberta Attic Rebate" &&
+    municipalOrder[1] === "CEIP Alberta" &&
+    municipalOrder[2] === "Calgary Clean Energy Improvement Program",
+  municipalOrder
 );
 
 await pg.close();

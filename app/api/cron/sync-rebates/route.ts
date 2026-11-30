@@ -1,7 +1,7 @@
 import { timingSafeEqual } from "node:crypto";
 import { revalidatePath, revalidateTag } from "next/cache";
 import { NextRequest, NextResponse } from "next/server";
-import { resetRebatesCacheForTests } from "@/lib/rebates";
+import { clearRebatesCache } from "@/lib/rebates";
 import { syncRebatePrograms } from "@/lib/retrofit-canada/rebate-sync";
 import { REBATES_CACHE_TAG, getSupabaseAdmin } from "@/lib/server/supabase";
 
@@ -41,16 +41,23 @@ export async function GET(request: NextRequest) {
   });
 
   if (result.status === "success") {
-    resetRebatesCacheForTests();
+    console.log(
+      `[sync-rebates] Success (run ${result.runId}): fetched=${result.fetched}, inserted=${result.inserted}, updated=${result.updated}, unchanged=${result.unchanged}, deactivated=${result.deactivated}`
+    );
+    clearRebatesCache();
     try {
       revalidateTag(REBATES_CACHE_TAG);
       revalidatePath("/retrofit-ai");
     } catch (err) {
       console.warn("[sync-rebates] Saved, but could not refresh cache:", err);
     }
+  } else if (result.status === "skipped") {
+    console.log(`[sync-rebates] Skipped: ${result.reason}`);
   } else if (result.status === "failed") {
     console.error("[sync-rebates]", result.message);
   }
 
   return NextResponse.json(result, { status: result.status === "failed" ? 502 : 200 });
 }
+
+export const POST = GET;

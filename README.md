@@ -41,12 +41,14 @@ capstone/
 │   │   └── page.tsx                   # Contact form & API research access request
 │   ├── submit-project/
 │   │   └── page.tsx                   # Intake form for contractors, advisors, and owners
-│   ├── api/cron/sync-case-studies/
-│   │   └── route.ts                   # Monthly sync: Retrofit Canada API -> Supabase (called by Vercel Cron)
+│   ├── api/cron/
+│   │   ├── sync-case-studies/route.ts # Monthly sync: Retrofit Canada API -> Supabase (Vercel Schedules)
+│   │   └── sync-rebates/route.ts      # Monthly sync: Official Canadian rebate pages + Gemini -> Supabase
 │   └── globals.css                    # Tailwind CSS directives
 ├── lib/
 │   ├── case-studies.ts                # Reads case studies from Supabase (cached, server only)
-│   ├── retrofit-canada/               # API client, mapper (API record -> page data), sync, dropdown options
+│   ├── rebates.ts                     # Reads active rebate programs from Supabase (cached, server only)
+│   ├── retrofit-canada/               # API client, mapper, case-study & rebate syncs, dropdown options
 │   └── server/supabase.ts             # Supabase clients (publishable key = read, secret key = sync)
 ├── supabase/migrations/               # SQL to create the case_studies and sync_runs tables
 ├── tests/                             # npm test: database rules + full sync pipeline (no keys needed)
@@ -125,8 +127,10 @@ Case studies are **not** stored in the repo. They come from Retrofit Canada's pu
 (`https://portal.retrofitcanada.com/api/v1`, Swagger at `/api/documentation`, no key needed):
 
 ```
-Vercel Cron (daily) ──> /api/cron/sync-case-studies ──> Retrofit Canada API (only if last sync ≥ 30 days ago)
-                                                   └──> Supabase table case_studies
+Vercel Schedules (daily, vercel.json) ──> /api/cron/sync-case-studies ──> Retrofit Canada API (only if last sync ≥ 30 days ago)
+                                                                       └──> Supabase table case_studies
+Vercel Schedules (daily, vercel.json) ──> /api/cron/sync-rebates      ──> Official gov/utility pages + Gemini (every 30 days)
+                                                                       └──> Supabase table rebate_programs
 Website pages + AI advisor ──> Supabase (publishable key, read-only) ──> cached by Next.js for a day
 ```
 
@@ -141,16 +145,19 @@ Website pages + AI advisor ──> Supabase (publishable key, read-only) ──>
 ### One-time setup
 
 1. **Supabase**: create a project (region Canada (Central)). In **SQL Editor → New query**, paste
-   `supabase/migrations/20261127130000_case_studies.sql` and click **Run**.
+   `supabase/migrations/20261127130000_case_studies.sql` and click **Run**, then do the same for
+   `supabase/migrations/20261127140000_rebate_programs.sql` (for the monthly rebate programs table).
 2. **Keys**: copy `.env.example` to `.env.local` and fill in `SUPABASE_URL`,
-   `SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SECRET_KEY` (Project Settings → API Keys) and a
-   `CRON_SECRET` you make up. **Never commit `.env.local` or share the secret key.**
-3. **Vercel**: add the same four variables in Project → Settings → Environment Variables, then redeploy.
-4. **First fill**: Vercel → Project → Settings → Cron Jobs → **Run** (or locally: `npm run dev`,
-   then in a second terminal `npm run sync:case-studies`). Supabase now has every case study.
+   `SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SECRET_KEY` (Project Settings → API Keys), `GEMINI_API_KEY`,
+   and a `CRON_SECRET` you make up. **Never commit `.env.local` or share the secret key.**
+3. **Vercel**: add the same variables in Project → Settings → Environment Variables, then redeploy.
+4. **First fill**: Vercel → Project → Schedules → **Run** on both `sync-case-studies` and `sync-rebates`
+   (or locally: `npm run dev`, then in a second terminal `npm run sync:case-studies` and
+   `npm run sync:rebates`). Supabase now has every case study and active Canadian rebate program.
 
-After that it runs by itself. To refresh early: `npm run sync:case-studies` (local) or
-`npm run sync:case-studies -- https://<your-app>.vercel.app`.
+After that both schedules run automatically at most once every 30 days. To refresh early:
+`npm run sync:case-studies` / `npm run sync:rebates` (local) or
+`npm run sync:rebates -- https://<your-app>.vercel.app`.
 
 ### Tests (no keys or network needed)
 

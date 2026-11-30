@@ -8,9 +8,11 @@ interface RebateRow {
   name: string;
   level: "Federal" | "Provincial" | "Municipal" | "Utility";
   province: string;
+  city: string | null;
   summary: string;
   estimated_value: string;
   eligibility_notes: string;
+  eligible_upgrades: string[] | null;
   url: string;
   status: "active" | "waitlist" | "closed";
   last_verified_at: string;
@@ -26,9 +28,11 @@ const globalForRebates = globalThis as typeof globalThis & {
   __rcRebatesCache?: RebateCacheState;
 };
 
-export function resetRebatesCacheForTests(): void {
+export function clearRebatesCache(): void {
   delete globalForRebates.__rcRebatesCache;
 }
+
+export const resetRebatesCacheForTests = clearRebatesCache;
 
 export function getFallbackRebates(
   province: string,
@@ -143,10 +147,11 @@ async function loadActiveRebateRows(): Promise<RebateRow[]> {
     const { data, error } = await db
       .from("rebate_programs")
       .select(
-        "slug,name,level,province,summary,estimated_value,eligibility_notes,url,status,last_verified_at"
+        "slug,name,level,province,city,summary,estimated_value,eligibility_notes,eligible_upgrades,url,status,last_verified_at"
       )
       .eq("is_active", true)
-      .order("level", { ascending: true });
+      .order("level", { ascending: true })
+      .order("name", { ascending: true });
 
     if (error) {
       console.warn("[rebates] Supabase read failed; using fallback:", error.message);
@@ -190,9 +195,13 @@ export async function getMatchingRebatesAsync(
     id: row.slug,
     name: row.name,
     level: row.level,
+    city: row.city ?? null,
     summary: row.summary,
     estimatedValue: row.estimated_value,
     eligibilityNotes: row.eligibility_notes,
+    eligibleUpgrades: Array.isArray(row.eligible_upgrades)
+      ? row.eligible_upgrades.filter((u): u is string => typeof u === "string" && Boolean(u.trim()))
+      : [],
     url: row.url,
     status: row.status,
     lastVerifiedAt: row.last_verified_at,

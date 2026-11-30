@@ -7,6 +7,7 @@ import type { CaseStudyPromptDetail } from "@/lib/server/case-study-context";
 import type { ValidatedAssessmentInput } from "@/lib/validation/assessment";
 import type {
   MatchedCaseStudySummary,
+  RebateProgramMatch,
   RetrofitAssessmentResult,
   RetrofitUpgradeRecommendation,
 } from "@/types";
@@ -52,9 +53,13 @@ const VALID_PRIORITIES = new Set<RetrofitUpgradeRecommendation["priorityLabel"]>
 
 function normalizeGeminiRecommendations(
   rawList: GeminiStructuredPayload["recommendations"],
-  matchedCaseStudies: MatchedCaseStudySummary[]
+  matchedCaseStudies: MatchedCaseStudySummary[],
+  availableRebates: RebateProgramMatch[]
 ): RetrofitUpgradeRecommendation[] {
   const titleById = new Map(matchedCaseStudies.map((cs) => [cs.id, cs.title]));
+  const rebateNameByLower = new Map(
+    availableRebates.map((r) => [r.name.trim().toLowerCase(), r.name])
+  );
   if (!Array.isArray(rawList) || rawList.length === 0) return [];
 
   return rawList.slice(0, 5).map((item, idx) => {
@@ -97,7 +102,14 @@ function normalizeGeminiRecommendations(
       estimatedPaybackYears: (item.estimatedPaybackYears ?? "6–12 years").trim(),
       energyReductionRange: (item.energyReductionRange ?? "10%–20%").trim(),
       eligibleRebates: Array.isArray(item.eligibleRebates)
-        ? item.eligibleRebates.filter((r): r is string => typeof r === "string")
+        ? Array.from(
+            new Set(
+              item.eligibleRebates
+                .filter((r): r is string => typeof r === "string")
+                .map((r) => rebateNameByLower.get(r.trim().toLowerCase()))
+                .filter((name): name is string => Boolean(name))
+            )
+          )
         : [],
       // Keep only ids we actually sent, so the model can't cite case studies that don't exist
       supportingCaseStudies: Array.isArray(item.supportingCaseStudyIds)
@@ -279,9 +291,12 @@ export async function generateRetrofitAssessment(params: {
     availableRebates: rebates.map((r) => ({
       name: r.name,
       level: r.level,
+      city: r.city ?? null,
+      status: r.status ?? "active",
       summary: r.summary,
       estimatedValue: r.estimatedValue,
       eligibilityNotes: r.eligibilityNotes,
+      eligibleUpgrades: r.eligibleUpgrades ?? [],
     })),
   };
 
@@ -343,7 +358,8 @@ export async function generateRetrofitAssessment(params: {
     const parsed = JSON.parse(rawText) as GeminiStructuredPayload;
     const recommendations = normalizeGeminiRecommendations(
       parsed.recommendations,
-      matchedCaseStudies
+      matchedCaseStudies,
+      rebates
     );
     if (recommendations.length === 0) {
       throw new Error("Gemini response contained no valid recommendations.");

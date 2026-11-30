@@ -244,9 +244,11 @@ export interface RebateProgramMatch {
   id: string;
   name: string;
   level: "Federal" | "Provincial" | "Municipal" | "Utility";
+  city?: string | null;
   summary: string;
   estimatedValue: string;
   eligibilityNotes: string;
+  eligibleUpgrades?: string[];
   url: string;
   status?: "active" | "waitlist" | "closed";
   lastVerifiedAt?: string;

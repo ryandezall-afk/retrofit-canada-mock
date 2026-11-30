@@ -2,6 +2,7 @@ import { getFallbackRebates, getMatchingRebatesAsync } from "@/lib/rebates";
 import type { ValidatedAssessmentInput } from "@/lib/validation/assessment";
 import type {
   MatchedCaseStudySummary,
+  RebateProgramMatch,
   RetrofitAssessmentResult,
   RetrofitUpgradeRecommendation,
 } from "@/types";
@@ -10,6 +11,24 @@ export const ASSESSMENT_DISCLAIMER =
   "All costs, annual utility savings, payback periods, and energy reductions shown here are illustrative estimates for early planning only and do not replace an on-site EnerGuide evaluation by a registered Energy Advisor.";
 
 export const getMatchingRebates = getFallbackRebates;
+
+function pickMatchingRebateNames(
+  rebates: RebateProgramMatch[],
+  keywords: string[],
+  fallback: string[]
+): string[] {
+  if (rebates.length === 0) return fallback;
+  const matched = rebates
+    .filter((r) => {
+      const hay = [r.name, r.summary, ...(r.eligibleUpgrades ?? [])]
+        .join(" ")
+        .toLowerCase();
+      return keywords.some((kw) => hay.includes(kw.toLowerCase()));
+    })
+    .map((r) => r.name);
+  if (matched.length > 0) return Array.from(new Set(matched)).slice(0, 3);
+  return rebates.slice(0, 2).map((r) => r.name);
+}
 
 function estimateBaselineAnnualCost(input: ValidatedAssessmentInput): number {
   const { answers } = input;
@@ -50,6 +69,9 @@ export async function buildMockAssessmentResult(params: {
   const { input, matchedCaseStudies, cacheMeta, fallbackReason } = params;
   const { answers, province } = input;
   const baselineCost = estimateBaselineAnnualCost(input);
+  const financingAnswer =
+    typeof answers.financing === "string" ? answers.financing : undefined;
+  const rebates = await getMatchingRebatesAsync(province, financingAnswer);
 
   const recommendations: RetrofitUpgradeRecommendation[] = [];
 
@@ -74,7 +96,11 @@ export async function buildMockAssessmentResult(params: {
     estimatedAnnualSavingsMax: Math.round(baselineCost * 0.12),
     estimatedPaybackYears: "4–8 years",
     energyReductionRange: "8%–12%",
-    eligibleRebates: ["Canada Greener Homes Loan", `${province} Efficiency Rebates`],
+    eligibleRebates: pickMatchingRebateNames(
+      rebates,
+      ["air seal", "weather", "envelope", "loan", "financing"],
+      ["Canada Greener Homes Loan", `${province} Efficiency Rebates`]
+    ),
     source: "sample_data",
   });
 
@@ -97,7 +123,11 @@ export async function buildMockAssessmentResult(params: {
       estimatedAnnualSavingsMax: Math.round(baselineCost * 0.18),
       estimatedPaybackYears: "5–9 years",
       energyReductionRange: "12%–18%",
-      eligibleRebates: ["Canada Greener Homes Loan", `${province} Clean Energy / Rebates`],
+      eligibleRebates: pickMatchingRebateNames(
+        rebates,
+        ["insulation", "envelope", "loan", "financing"],
+        ["Canada Greener Homes Loan", `${province} Clean Energy / Rebates`]
+      ),
       source: "sample_data",
     });
   }
@@ -124,10 +154,14 @@ export async function buildMockAssessmentResult(params: {
       estimatedAnnualSavingsMax: Math.round(baselineCost * 0.35),
       estimatedPaybackYears: "10–15 years",
       energyReductionRange: "25%–35%",
-      eligibleRebates: [
-        "Canada Greener Homes Loan",
-        province === "AB" ? "CEIP Alberta" : `${province} Rebate Programs`,
-      ],
+      eligibleRebates: pickMatchingRebateNames(
+        rebates,
+        ["heat pump", "heating", "loan", "financing"],
+        [
+          "Canada Greener Homes Loan",
+          province === "AB" ? "CEIP Alberta" : `${province} Rebate Programs`,
+        ]
+      ),
       source: "sample_data",
     });
   }
@@ -152,7 +186,11 @@ export async function buildMockAssessmentResult(params: {
       estimatedAnnualSavingsMax: Math.round(baselineCost * 0.14),
       estimatedPaybackYears: "9–14 years",
       energyReductionRange: "8%–14%",
-      eligibleRebates: ["Canada Greener Homes Loan"],
+      eligibleRebates: pickMatchingRebateNames(
+        rebates,
+        ["insulation", "envelope", "loan"],
+        ["Canada Greener Homes Loan"]
+      ),
       source: "sample_data",
     });
   }
@@ -177,7 +215,11 @@ export async function buildMockAssessmentResult(params: {
       estimatedAnnualSavingsMax: Math.round(baselineCost * 0.12),
       estimatedPaybackYears: "14–22 years",
       energyReductionRange: "6%–12%",
-      eligibleRebates: ["Canada Greener Homes Loan"],
+      eligibleRebates: pickMatchingRebateNames(
+        rebates,
+        ["window", "door", "envelope", "loan"],
+        ["Canada Greener Homes Loan"]
+      ),
       source: "sample_data",
     });
   }
@@ -197,7 +239,11 @@ export async function buildMockAssessmentResult(params: {
       estimatedAnnualSavingsMax: 150,
       estimatedPaybackYears: "Enabling upgrade",
       energyReductionRange: "Enables electrification",
-      eligibleRebates: ["CEIP / Bundled Deep Retrofit Loan"],
+      eligibleRebates: pickMatchingRebateNames(
+        rebates,
+        ["electrical", "panel", "solar", "loan", "financing"],
+        ["CEIP / Bundled Deep Retrofit Loan"]
+      ),
       source: "sample_data",
     });
   }
@@ -222,9 +268,6 @@ export async function buildMockAssessmentResult(params: {
       ? "Short-Horizon Quick Wins Recommended"
       : "Strong Candidate for Phased Deep Retrofit";
 
-  const financingAnswer =
-    typeof answers.financing === "string" ? answers.financing : undefined;
-
   return {
     assessmentId: `mock-${Date.now()}`,
     createdAt: new Date().toISOString(),
@@ -246,7 +289,7 @@ export async function buildMockAssessmentResult(params: {
     estimatedAnnualSavingsMin: Math.min(totalSavingsMin, Math.round(baselineCost * 0.55)),
     estimatedAnnualSavingsMax: Math.min(totalSavingsMax, Math.round(baselineCost * 0.72)),
     recommendations: finalRecs,
-    rebates: await getMatchingRebatesAsync(province, financingAnswer),
+    rebates,
     matchedCaseStudies,
     cacheMeta,
     disclaimer: ASSESSMENT_DISCLAIMER,

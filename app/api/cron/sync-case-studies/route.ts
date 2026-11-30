@@ -45,6 +45,9 @@ export async function GET(request: NextRequest) {
   const result = await syncCaseStudies(db, { force, trigger: isVercelCron ? "cron" : "manual" });
 
   if (result.status === "success") {
+    console.log(
+      `[sync-case-studies] Success (run ${result.runId}): fetched=${result.fetched}, inserted=${result.inserted}, updated=${result.updated}, unchanged=${result.unchanged}, deactivated=${result.deactivated}`
+    );
     // Show the new data right away instead of waiting for the daily refresh. The data is already
     // saved, so a failure here only delays the pages; don't turn it into an error response.
     try {
@@ -54,9 +57,13 @@ export async function GET(request: NextRequest) {
     } catch (err) {
       console.warn("[sync-case-studies] Saved, but could not refresh cached pages:", err);
     }
+  } else if (result.status === "skipped") {
+    console.log(`[sync-case-studies] Skipped: ${result.reason}`);
   } else if (result.status === "failed") {
     console.error("[sync-case-studies]", result.message);
   }
 
   return NextResponse.json(result, { status: result.status === "failed" ? 502 : 200 });
 }
+
+export const POST = GET;
