@@ -151,6 +151,95 @@ export function isTrustedProgramUrl(rawUrl: string): boolean {
 const VALID_LEVELS = new Set<RebateLevel>(["Federal", "Provincial", "Municipal", "Utility"]);
 const VALID_STATUSES = new Set<RebateStatus>(["active", "waitlist", "closed"]);
 
+const VALID_PROVINCES = new Set([
+  "ALL",
+  "AB",
+  "BC",
+  "ON",
+  "QC",
+  "NS",
+  "SK",
+  "MB",
+  "NB",
+  "PE",
+  "NL",
+  "YT",
+  "NT",
+  "NU",
+]);
+
+const REBATE_ITEM_FIELDS = [
+  "slug",
+  "name",
+  "level",
+  "province",
+  "city",
+  "summary",
+  "estimatedValue",
+  "eligibilityNotes",
+  "eligibleUpgrades",
+  "url",
+  "status",
+];
+
+const REBATE_EXTRACTION_RESPONSE_SCHEMA = {
+  type: "OBJECT",
+  properties: {
+    programs: {
+      type: "ARRAY",
+      items: {
+        type: "OBJECT",
+        properties: {
+          slug: { type: "STRING" },
+          name: { type: "STRING" },
+          level: { type: "STRING", enum: Array.from(VALID_LEVELS) },
+          province: { type: "STRING", enum: Array.from(VALID_PROVINCES) },
+          city: { type: "STRING", nullable: true },
+          summary: { type: "STRING" },
+          estimatedValue: { type: "STRING" },
+          eligibilityNotes: { type: "STRING" },
+          eligibleUpgrades: { type: "ARRAY", items: { type: "STRING" } },
+          url: { type: "STRING" },
+          status: { type: "STRING", enum: Array.from(VALID_STATUSES) },
+        },
+        required: REBATE_ITEM_FIELDS,
+        propertyOrdering: REBATE_ITEM_FIELDS,
+      },
+    },
+  },
+  required: ["programs"],
+};
+
+export function parseGeminiProgramsJson(rawText: string): RawGeminiRebateItem[] {
+  const cleaned = rawText
+    .trim()
+    .replace(/^```(?:json)?\s*/i, "")
+    .replace(/\s*```$/, "")
+    .trim();
+  if (!cleaned) return [];
+
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(cleaned);
+  } catch (err) {
+    throw new Error(
+      `Gemini returned invalid rebate JSON: ${err instanceof Error ? err.message : String(err)}`
+    );
+  }
+
+  if (Array.isArray(parsed)) {
+    return parsed as RawGeminiRebateItem[];
+  }
+  if (
+    parsed &&
+    typeof parsed === "object" &&
+    Array.isArray((parsed as { programs?: unknown }).programs)
+  ) {
+    return (parsed as { programs: RawGeminiRebateItem[] }).programs;
+  }
+  return [];
+}
+
 function slugify(value: string): string {
   return value
     .toLowerCase()
@@ -555,6 +644,7 @@ ${sourceExcerpts}`;
           generationConfig: {
             temperature: 0.1,
             responseMimeType: "application/json",
+            responseSchema: REBATE_EXTRACTION_RESPONSE_SCHEMA,
             ...(candidateModel.startsWith("gemini-3")
               ? { thinkingConfig: { thinkingLevel: "minimal" } }
               : {}),
@@ -587,8 +677,7 @@ ${sourceExcerpts}`;
   const rawJsonText = extractGeminiText(jsonResponse);
   if (!rawJsonText) return [];
 
-  const parsed = JSON.parse(rawJsonText) as { programs?: RawGeminiRebateItem[] };
-  const items = Array.isArray(parsed.programs) ? parsed.programs : [];
+  const items = parseGeminiProgramsJson(rawJsonText);
   const fetchedUrls = pages.map((p) => p.url);
   return normalizeRawPrograms(items, targets[0]?.code ?? "ALL", fetchedUrls);
 }
@@ -653,6 +742,10 @@ async function scanRebatesViaGrounding(
       generationConfig: {
         temperature: 0.1,
         responseMimeType: "application/json",
+        responseSchema: REBATE_EXTRACTION_RESPONSE_SCHEMA,
+        ...(model.startsWith("gemini-3")
+          ? { thinkingConfig: { thinkingLevel: "minimal" } }
+          : {}),
       },
       contents: [
         {
@@ -699,8 +792,7 @@ ${JSON.stringify(groundingUrls)}`,
   const rawJsonText = extractGeminiText(jsonResponse);
   if (!rawJsonText) return [];
 
-  const parsed = JSON.parse(rawJsonText) as { programs?: RawGeminiRebateItem[] };
-  const items = Array.isArray(parsed.programs) ? parsed.programs : [];
+  const items = parseGeminiProgramsJson(rawJsonText);
   return normalizeRawPrograms(items, region.code, groundingUrls);
 }
 

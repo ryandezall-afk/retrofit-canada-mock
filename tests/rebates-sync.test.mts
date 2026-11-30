@@ -10,6 +10,7 @@ import {
 } from "../lib/rebates";
 import {
   isTrustedProgramUrl,
+  parseGeminiProgramsJson,
   reconcileProgramSlugs,
   scanRebatesForRegion,
   stripHtmlToText,
@@ -244,6 +245,14 @@ check(
   "extraction prompt includes existing slug hints",
   fallbackExtractionBody.includes("ab-ceip (AB): CEIP Alberta"),
   fallbackExtractionBody.slice(0, 300)
+);
+const parsedFallbackBody = JSON.parse(fallbackExtractionBody) as {
+  generationConfig?: { responseSchema?: { required?: string[] } };
+};
+check(
+  "extraction request enforces responseSchema",
+  Boolean(parsedFallbackBody.generationConfig?.responseSchema?.required?.includes("programs")),
+  parsedFallbackBody.generationConfig
 );
 
 // 5. Sync + 30-day guard
@@ -486,6 +495,29 @@ check(
   "unfetched BC & Federal programs remain active after partial fetch",
   bcAfterPartial.some((r) => r.id === "cghl") && bcAfterPartial.some((r) => r.id === "bc-cleanbc"),
   bcAfterPartial
+);
+
+// 11. Safe Gemini JSON parsing (fenced objects, bare arrays, malformed JSON)
+const fencedItems = parseGeminiProgramsJson('```json\n{"programs":[{"slug":"a"}]}\n```');
+const bareArrayItems = parseGeminiProgramsJson('[{"slug":"b"}]');
+let malformedError = "";
+try {
+  parseGeminiProgramsJson("{bad json");
+} catch (err) {
+  malformedError = err instanceof Error ? err.message : String(err);
+}
+check(
+  "parseGeminiProgramsJson handles fenced JSON and bare arrays",
+  fencedItems.length === 1 &&
+    fencedItems[0].slug === "a" &&
+    bareArrayItems.length === 1 &&
+    bareArrayItems[0].slug === "b",
+  { fencedItems, bareArrayItems }
+);
+check(
+  "parseGeminiProgramsJson throws descriptive error on malformed JSON",
+  malformedError.startsWith("Gemini returned invalid rebate JSON:"),
+  malformedError
 );
 
 await pg.close();
