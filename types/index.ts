@@ -104,16 +104,38 @@ export type AnswerValue = string | string[];
 export type QuestionnaireAnswers = Record<string, AnswerValue>;
 
 export interface QuestionImage {
+  /** A file in /public (e.g. /images/retrofit-ai/...) or an https:// photo (resized by next/image). */
   src: string;
   alt: string;
   caption?: string;
+  /** Original size of an https:// photo, used for the enlarged view. */
+  width?: number;
+  height?: number;
+  /** CSS object-position for the thumbnail crop, e.g. "50% 0%" to keep the top. */
+  position?: string;
+  /** Photo credit shown in the enlarged view, e.g. "Photo: Jane Doe, CC BY-SA 4.0". */
+  credit?: string;
 }
 
 export interface QuestionOption {
   value: string;
   label: string;
+  /** Short name shown on a picture tile (layout "grid"); the full label shows once it's picked. */
+  shortLabel?: string;
+  /** Short helper line under the label, e.g. how to tell two similar options apart. */
+  description?: string;
   image?: QuestionImage;
   exclusive?: boolean;
+  /**
+   * When this option is selected, a short text box appears under it and its text is saved
+   * under this answer key (e.g. "Other" → plannedRepairsOther).
+   */
+  textField?: string;
+  textPlaceholder?: string;
+  /** Label above that text box (default: "Please describe (<option>)"). */
+  textLabel?: string;
+  /** "year" accepts a 4-digit year between 1800 and this year. */
+  textInput?: "text" | "year";
 }
 
 export interface QuestionCondition {
@@ -139,7 +161,14 @@ export interface QuestionConfig {
   allowUnknown?: boolean;
   unknownLabel?: string;
   options?: QuestionOption[];
+  /**
+   * "grid" shows options with pictures as tiles, three per row; options without a picture
+   * (e.g. "Other", "I'm not sure") become small links under the grid.
+   */
+  layout?: "list" | "grid";
   examples?: QuestionImage[];
+  /** "portrait" shows example pictures as tall tiles, three per row (e.g. water heaters). */
+  examplesLayout?: "landscape" | "portrait";
   placeholder?: string;
   min?: number;
   max?: number;

@@ -3,7 +3,9 @@
 import { useRef, useState, useSyncExternalStore } from "react";
 import {
   assessmentQuestions,
+  getAnswerKeys,
   getVisibleQuestions,
+  isQuestionVisible,
   validateQuestion,
 } from "@/data/questions";
 import type {
@@ -16,7 +18,8 @@ import QuestionCard from "./QuestionCard";
 import AssessmentReview from "./AssessmentReview";
 import AssessmentResults from "./AssessmentResults";
 
-const DRAFT_STORAGE_KEY = "retrofit_ai_session_draft";
+// v2: finalized questions (Nov 2026). Drafts saved with the old questions are ignored.
+const DRAFT_STORAGE_KEY = "retrofit_ai_session_draft_v2";
 const DEFAULT_ANSWERS: QuestionnaireAnswers = { floorAreaUnit: "sqft" };
 
 interface DraftState {
@@ -77,11 +80,7 @@ function sanitizeAnswers(
     return { ...DEFAULT_ANSWERS };
   }
 
-  const allowedKeys = new Set<string>();
-  for (const q of questions) {
-    allowedKeys.add(q.id);
-    if (q.unitField) allowedKeys.add(q.unitField);
-  }
+  const allowedKeys = new Set(questions.flatMap(getAnswerKeys));
 
   const sanitized: QuestionnaireAnswers = { ...DEFAULT_ANSWERS };
   for (const [key, value] of Object.entries(raw as Record<string, unknown>)) {
@@ -183,12 +182,21 @@ export default function RetrofitForm({
       [questionId]: value,
     };
 
-    if (questionId === "foundationType" && value === "Slab-on-grade") {
-      nextAnswers.basementInsulation = "";
+    // Clear the "Other" text when its option is unselected
+    const changedQuestion = questions.find((q) => q.id === questionId);
+    const selected = Array.isArray(value) ? value : [value];
+    for (const option of changedQuestion?.options ?? []) {
+      if (option.textField && !selected.includes(option.value)) {
+        nextAnswers[option.textField] = "";
+      }
     }
 
-    if (questionId === "yearBuilt" && value !== "Enter exact year") {
-      nextAnswers.exactYear = "";
+    // Clear answers to follow-up questions that this change hides
+    // (e.g. basement questions after choosing "Slab on grade", exact year)
+    for (const question of questions) {
+      if (question.showIf && !isQuestionVisible(question, nextAnswers)) {
+        nextAnswers[question.id] = "";
+      }
     }
 
     if (questionId === "firstPriority" && value === answers.secondPriority) {
@@ -207,7 +215,8 @@ export default function RetrofitForm({
     if (currentQuestion) {
       const validationError = validateQuestion(
         currentQuestion,
-        answers[currentQuestion.id]
+        answers[currentQuestion.id],
+        answers
       );
       if (validationError) {
         setError(validationError);
@@ -273,7 +282,7 @@ export default function RetrofitForm({
 
   const completeAssessment = async () => {
     const firstInvalidIndex = visibleQuestions.findIndex(
-      (q) => validateQuestion(q, answers[q.id]) !== null
+      (q) => validateQuestion(q, answers[q.id], answers) !== null
     );
 
     if (firstInvalidIndex !== -1) {
@@ -284,7 +293,9 @@ export default function RetrofitForm({
         isComplete: false,
         result: null,
       });
-      setError(validateQuestion(invalidQuestion, answers[invalidQuestion.id]));
+      setError(
+        validateQuestion(invalidQuestion, answers[invalidQuestion.id], answers)
+      );
       scrollToFormTop();
       return;
     }
@@ -398,6 +409,15 @@ export default function RetrofitForm({
       ? [answers[currentQuestion.excludeSelectedFrom] as string]
       : [];
 
+  // Text typed into "Other" boxes on the current question
+  const optionTexts: Record<string, string> = {};
+  for (const option of currentQuestion?.options ?? []) {
+    if (option.textField) {
+      const text = answers[option.textField];
+      optionTexts[option.textField] = typeof text === "string" ? text : "";
+    }
+  }
+
   return (
     <div
       ref={formTopRef}
@@ -456,6 +476,8 @@ export default function RetrofitForm({
                 ? (answers[currentQuestion.unitField] as string)
                 : currentQuestion.defaultUnit
             }
+            optionTexts={optionTexts}
+            onOptionTextChange={(field, text) => updateAnswer(field, text)}
             excludedValues={excludedValues}
             error={error}
             onChange={(value) => updateAnswer(currentQuestion.id, value)}

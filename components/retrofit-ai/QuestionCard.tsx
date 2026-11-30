@@ -1,14 +1,29 @@
 "use client";
 
-import { useState } from "react";
+import { Fragment, useState } from "react";
+import Image from "next/image";
 import { Check, Expand, X } from "lucide-react";
 import { cn } from "@/lib/utils";
-import type { AnswerValue, QuestionConfig, QuestionImage } from "@/types";
+import { OTHER_TEXT_MAX_LENGTH } from "@/data/questions";
+import type {
+  AnswerValue,
+  QuestionConfig,
+  QuestionImage,
+  QuestionOption,
+} from "@/types";
+
+/** https:// guide photos go through next/image so phones get a resized copy. */
+function isRemotePhoto(image: QuestionImage): boolean {
+  return image.src.startsWith("https://");
+}
 
 interface QuestionCardProps {
   question: QuestionConfig;
   value: AnswerValue | undefined;
   unitValue?: string;
+  /** Text typed into "Other" boxes, keyed by each option's textField. */
+  optionTexts?: Record<string, string>;
+  onOptionTextChange?: (field: string, text: string) => void;
   excludedValues?: string[];
   error?: string | null;
   onChange: (value: AnswerValue) => void;
@@ -22,6 +37,8 @@ export default function QuestionCard({
   question,
   value,
   unitValue,
+  optionTexts = {},
+  onOptionTextChange,
   excludedValues = [],
   error,
   onChange,
@@ -36,8 +53,15 @@ export default function QuestionCard({
 
   const examples = question.examples ?? [];
   const hasExamples = examples.length > 0;
+  const portraitExamples = question.examplesLayout === "portrait";
   const stringValue = typeof value === "string" ? value : "";
   const arrayValue = Array.isArray(value) ? value : [];
+
+  // Picture grid: options with a picture become tiles, the rest small links
+  const isGrid = question.type === "single_choice" && question.layout === "grid";
+  const tileOptions = (question.options ?? []).filter((option) => option.image);
+  const linkOptions = (question.options ?? []).filter((option) => !option.image);
+  const selectedTile = tileOptions.find((option) => option.value === stringValue);
 
   const handleMultiToggle = (optValue: string, exclusive?: boolean) => {
     if (arrayValue.includes(optValue)) {
@@ -60,6 +84,65 @@ export default function QuestionCard({
       ...arrayValue.filter((item) => !exclusiveValues.has(item)),
       optValue,
     ]);
+  };
+
+  const renderOptionContent = (option: QuestionOption) => (
+    <>
+      {option.image && (
+        <img
+          src={option.image.src}
+          alt=""
+          aria-hidden="true"
+          className="h-12 w-16 shrink-0 rounded-md border border-slate-200 bg-white object-cover"
+        />
+      )}
+
+      <span className="min-w-0">
+        <span className="block font-roboto text-sm font-medium leading-snug">
+          {option.label}
+        </span>
+        {option.description && (
+          <span className="mt-0.5 block font-roboto text-xs leading-snug text-slate-500">
+            {option.description}
+          </span>
+        )}
+      </span>
+    </>
+  );
+
+  // Short answer box shown under a selected "Other" option
+  const renderOptionText = (option: QuestionOption, isSelected: boolean) => {
+    if (!option.textField || !isSelected) return null;
+    const field = option.textField;
+    const inputId = `${question.id}-${field}`;
+    const isYear = option.textInput === "year";
+
+    return (
+      <div className="pl-4">
+        <label
+          htmlFor={inputId}
+          className="mb-1 block text-xs font-medium text-slate-600"
+        >
+          {option.textLabel ?? `Please describe (${option.label})`}
+        </label>
+        <input
+          id={inputId}
+          type="text"
+          inputMode={isYear ? "numeric" : undefined}
+          value={optionTexts[field] ?? ""}
+          maxLength={isYear ? 4 : OTHER_TEXT_MAX_LENGTH}
+          placeholder={option.textPlaceholder}
+          onChange={(event) => onOptionTextChange?.(field, event.target.value)}
+          onKeyDown={(event) => {
+            if (event.key === "Enter" && onEnterSubmit) {
+              event.preventDefault();
+              onEnterSubmit();
+            }
+          }}
+          className="w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-base text-slate-800 focus:border-rc-red focus:outline-none focus:ring-1 focus:ring-rc-red"
+        />
+      </div>
+    );
   };
 
   return (
@@ -94,7 +177,7 @@ export default function QuestionCard({
               "grid gap-2.5",
               examples.length === 1
                 ? "grid-cols-1"
-                : examples.length === 3
+                : examples.length === 3 || portraitExamples
                 ? "grid-cols-3"
                 : "grid-cols-2"
             )}
@@ -109,14 +192,30 @@ export default function QuestionCard({
                 <div
                   className={cn(
                     "relative w-full overflow-hidden bg-slate-100",
-                    examples.length === 1 ? "aspect-[16/10]" : "aspect-[4/3]"
+                    portraitExamples
+                      ? "aspect-[3/4]"
+                      : examples.length === 1
+                      ? "aspect-[16/10]"
+                      : "aspect-[4/3]"
                   )}
                 >
-                  <img
-                    src={img.src}
-                    alt={img.alt}
-                    className="h-full w-full object-cover transition duration-200 group-hover:scale-[1.02]"
-                  />
+                  {isRemotePhoto(img) ? (
+                    <Image
+                      src={img.src}
+                      alt={img.alt}
+                      fill
+                      sizes="(max-width: 480px) 50vw, 220px"
+                      className="object-cover transition duration-200 group-hover:scale-[1.02]"
+                      style={{ objectPosition: img.position }}
+                    />
+                  ) : (
+                    // Local diagrams are shown whole (object-contain) so no labels get cropped
+                    <img
+                      src={img.src}
+                      alt={img.alt}
+                      className="h-full w-full object-contain transition duration-200 group-hover:scale-[1.02]"
+                    />
+                  )}
                   <span className="absolute bottom-1.5 right-1.5 rounded-md bg-black/60 p-1 text-white">
                     <Expand className="h-3 w-3" />
                   </span>
@@ -135,7 +234,99 @@ export default function QuestionCard({
 
       {/* Answer Controls (single-column thumb-friendly layout) */}
       <div className="mt-5">
-        {question.type === "single_choice" && (
+        {isGrid && (
+          <div>
+            <div
+              className="grid grid-cols-3 gap-2"
+              role="radiogroup"
+              aria-label={question.prompt}
+            >
+              {tileOptions.map((option) => {
+                const isSelected = stringValue === option.value;
+
+                return (
+                  <button
+                    key={option.value}
+                    type="button"
+                    aria-pressed={isSelected}
+                    aria-label={option.label}
+                    onClick={() => onChange(option.value)}
+                    className={cn(
+                      "relative flex flex-col overflow-hidden rounded-xl border bg-white text-left transition active:scale-[0.98]",
+                      isSelected
+                        ? "border-rc-red ring-1 ring-rc-red"
+                        : "border-slate-200 hover:border-slate-300"
+                    )}
+                  >
+                    <img
+                      src={option.image?.src}
+                      alt=""
+                      aria-hidden="true"
+                      className="aspect-[4/3] w-full bg-slate-50 object-cover"
+                    />
+                    <span
+                      className={cn(
+                        "flex min-h-[40px] items-center justify-center px-1.5 py-1.5 text-center font-roboto text-xs font-medium leading-tight",
+                        isSelected ? "bg-red-50/60 text-rc-navy" : "text-slate-700"
+                      )}
+                    >
+                      {option.shortLabel ?? option.label}
+                    </span>
+                    {isSelected && (
+                      <span className="absolute right-1.5 top-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-rc-red text-white">
+                        <Check className="h-3.5 w-3.5" />
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Full name and hint for the picked tile only */}
+            {selectedTile && (
+              <div
+                className="mt-3 border-l-2 border-rc-red bg-slate-50 px-3 py-2"
+                aria-live="polite"
+              >
+                <p className="font-roboto text-sm font-medium text-rc-navy">
+                  {selectedTile.label}
+                </p>
+                {selectedTile.description && (
+                  <p className="mt-0.5 font-roboto text-xs leading-snug text-slate-600">
+                    {selectedTile.description}
+                  </p>
+                )}
+              </div>
+            )}
+
+            {linkOptions.length > 0 && (
+              <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2">
+                {linkOptions.map((option) => {
+                  const isSelected = stringValue === option.value;
+                  return (
+                    <button
+                      key={option.value}
+                      type="button"
+                      aria-pressed={isSelected}
+                      onClick={() => onChange(option.value)}
+                      className={cn(
+                        "inline-flex items-center gap-1 text-sm font-medium underline",
+                        isSelected
+                          ? "text-rc-red"
+                          : "text-slate-500 hover:text-rc-red"
+                      )}
+                    >
+                      {isSelected && <Check className="h-4 w-4" />}
+                      {option.label}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        )}
+
+        {question.type === "single_choice" && !isGrid && (
           <div
             className="space-y-2.5"
             role="radiogroup"
@@ -146,43 +337,35 @@ export default function QuestionCard({
               const isSelected = stringValue === option.value;
 
               return (
-                <button
-                  key={option.value}
-                  type="button"
-                  disabled={isExcluded}
-                  aria-pressed={isSelected}
-                  onClick={() => onChange(option.value)}
-                  className={cn(
-                    "flex min-h-[50px] w-full items-center gap-3.5 rounded-xl border px-4 py-3 text-left transition active:scale-[0.99]",
-                    isSelected
-                      ? "border-rc-red bg-red-50/60 text-rc-navy ring-1 ring-rc-red"
-                      : "border-slate-200 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-50",
-                    isExcluded && "cursor-not-allowed opacity-40"
-                  )}
-                >
-                  <span
+                <Fragment key={option.value}>
+                  <button
+                    type="button"
+                    disabled={isExcluded}
+                    aria-pressed={isSelected}
+                    onClick={() => onChange(option.value)}
                     className={cn(
-                      "flex h-5 w-5 shrink-0 items-center justify-center rounded-full border transition",
+                      "flex min-h-[50px] w-full items-center gap-3.5 rounded-xl border px-4 py-3 text-left transition active:scale-[0.99]",
                       isSelected
-                        ? "border-rc-red bg-rc-red text-white"
-                        : "border-slate-300 bg-white"
+                        ? "border-rc-red bg-red-50/60 text-rc-navy ring-1 ring-rc-red"
+                        : "border-slate-200 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-50",
+                      isExcluded && "cursor-not-allowed opacity-40"
                     )}
                   >
-                    {isSelected && <Check className="h-3.5 w-3.5" />}
-                  </span>
+                    <span
+                      className={cn(
+                        "flex h-5 w-5 shrink-0 items-center justify-center rounded-full border transition",
+                        isSelected
+                          ? "border-rc-red bg-rc-red text-white"
+                          : "border-slate-300 bg-white"
+                      )}
+                    >
+                      {isSelected && <Check className="h-3.5 w-3.5" />}
+                    </span>
 
-                  {option.image && (
-                    <img
-                      src={option.image.src}
-                      alt={option.image.alt}
-                      className="h-11 w-14 shrink-0 rounded-md border border-slate-200 object-cover"
-                    />
-                  )}
-
-                  <span className="font-roboto text-sm font-medium leading-snug">
-                    {option.label}
-                  </span>
-                </button>
+                    {renderOptionContent(option)}
+                  </button>
+                  {renderOptionText(option, isSelected)}
+                </Fragment>
               );
             })}
           </div>
@@ -198,44 +381,36 @@ export default function QuestionCard({
               const isSelected = arrayValue.includes(option.value);
 
               return (
-                <button
-                  key={option.value}
-                  type="button"
-                  role="checkbox"
-                  aria-checked={isSelected}
-                  onClick={() =>
-                    handleMultiToggle(option.value, option.exclusive)
-                  }
-                  className={cn(
-                    "flex min-h-[50px] w-full items-center gap-3.5 rounded-xl border px-4 py-3 text-left transition active:scale-[0.99]",
-                    isSelected
-                      ? "border-rc-red bg-red-50/60 text-rc-navy ring-1 ring-rc-red"
-                      : "border-slate-200 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-50"
-                  )}
-                >
-                  <span
+                <Fragment key={option.value}>
+                  <button
+                    type="button"
+                    role="checkbox"
+                    aria-checked={isSelected}
+                    onClick={() =>
+                      handleMultiToggle(option.value, option.exclusive)
+                    }
                     className={cn(
-                      "flex h-5 w-5 shrink-0 items-center justify-center rounded border transition",
+                      "flex min-h-[50px] w-full items-center gap-3.5 rounded-xl border px-4 py-3 text-left transition active:scale-[0.99]",
                       isSelected
-                        ? "border-rc-red bg-rc-red text-white"
-                        : "border-slate-300 bg-white"
+                        ? "border-rc-red bg-red-50/60 text-rc-navy ring-1 ring-rc-red"
+                        : "border-slate-200 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-50"
                     )}
                   >
-                    {isSelected && <Check className="h-3.5 w-3.5" />}
-                  </span>
+                    <span
+                      className={cn(
+                        "flex h-5 w-5 shrink-0 items-center justify-center rounded border transition",
+                        isSelected
+                          ? "border-rc-red bg-rc-red text-white"
+                          : "border-slate-300 bg-white"
+                      )}
+                    >
+                      {isSelected && <Check className="h-3.5 w-3.5" />}
+                    </span>
 
-                  {option.image && (
-                    <img
-                      src={option.image.src}
-                      alt={option.image.alt}
-                      className="h-11 w-14 shrink-0 rounded-md border border-slate-200 object-cover"
-                    />
-                  )}
-
-                  <span className="font-roboto text-sm font-medium leading-snug">
-                    {option.label}
-                  </span>
-                </button>
+                    {renderOptionContent(option)}
+                  </button>
+                  {renderOptionText(option, isSelected)}
+                </Fragment>
               );
             })}
           </div>
@@ -354,15 +529,31 @@ export default function QuestionCard({
               <X className="h-4 w-4" />
             </button>
 
-            <img
-              src={enlargedImage.src}
-              alt={enlargedImage.alt}
-              className="max-h-[75vh] w-full rounded-xl object-contain"
-            />
+            {isRemotePhoto(enlargedImage) ? (
+              <Image
+                src={enlargedImage.src}
+                alt={enlargedImage.alt}
+                width={enlargedImage.width ?? 1200}
+                height={enlargedImage.height ?? 900}
+                sizes="(max-width: 560px) 100vw, 512px"
+                className="h-auto max-h-[75vh] w-full rounded-xl object-contain"
+              />
+            ) : (
+              <img
+                src={enlargedImage.src}
+                alt={enlargedImage.alt}
+                className="max-h-[75vh] w-full rounded-xl object-contain"
+              />
+            )}
 
             {enlargedImage.caption && (
               <p className="mt-2 px-1 text-sm font-medium text-rc-navy">
                 {enlargedImage.caption}
+              </p>
+            )}
+            {enlargedImage.credit && (
+              <p className="mt-0.5 px-1 text-xs text-slate-500">
+                {enlargedImage.credit}
               </p>
             )}
           </div>

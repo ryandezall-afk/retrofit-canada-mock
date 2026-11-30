@@ -1,6 +1,9 @@
 import {
+  OTHER_TEXT_MAX_LENGTH,
   assessmentQuestions,
+  getAnswerKeys,
   getVisibleQuestions,
+  isQuestionVisible,
   validateQuestion,
 } from "@/data/questions";
 import { inferProvinceFromPostalCode } from "@/lib/server/retrofit-canada-api";
@@ -29,18 +32,22 @@ export function sanitizeAssessmentAnswers(
     return {};
   }
 
-  const allowedKeys = new Set<string>();
-  for (const q of assessmentQuestions) {
-    allowedKeys.add(q.id);
-    if (q.unitField) allowedKeys.add(q.unitField);
-  }
+  const allowedKeys = new Set(assessmentQuestions.flatMap(getAnswerKeys));
+  const otherTextKeys = new Set(
+    assessmentQuestions.flatMap((q) =>
+      (q.options ?? []).flatMap((option) => (option.textField ? [option.textField] : []))
+    )
+  );
 
   const sanitized: QuestionnaireAnswers = {};
   for (const [key, value] of Object.entries(raw as Record<string, unknown>)) {
     if (!allowedKeys.has(key)) continue;
 
     if (typeof value === "string") {
-      sanitized[key] = value.trim();
+      // Free-text "Other" answers are capped before they reach Gemini
+      sanitized[key] = otherTextKeys.has(key)
+        ? value.trim().slice(0, OTHER_TEXT_MAX_LENGTH)
+        : value.trim();
     } else if (
       Array.isArray(value) &&
       value.every((item) => typeof item === "string")
@@ -51,6 +58,22 @@ export function sanitizeAssessmentAnswers(
 
   if (!sanitized.floorAreaUnit) {
     sanitized.floorAreaUnit = "sqft";
+  }
+
+  for (const q of assessmentQuestions) {
+    // Drop answers to follow-up questions that are hidden by other answers
+    if (q.showIf && !isQuestionVisible(q, sanitized)) {
+      delete sanitized[q.id];
+    }
+
+    // Drop "Other" text when "Other" isn't selected
+    const answer = sanitized[q.id];
+    const selected = Array.isArray(answer) ? answer : [answer ?? ""];
+    for (const option of q.options ?? []) {
+      if (option.textField && !selected.includes(option.value)) {
+        delete sanitized[option.textField];
+      }
+    }
   }
 
   return sanitized;
@@ -64,7 +87,7 @@ export function validateAssessmentSubmission(rawAnswers: unknown):
   const errors: Record<string, string> = {};
 
   for (const question of visibleQuestions) {
-    const err = validateQuestion(question, answers[question.id]);
+    const err = validateQuestion(question, answers[question.id], answers);
     if (err) {
       errors[question.id] = err;
     }
@@ -114,7 +137,9 @@ export function validateAssessmentSubmission(rawAnswers: unknown):
       yearBuiltLabel,
       floorAreaLabel,
       homeType:
-        typeof answers.homeType === "string" && answers.homeType
+        typeof answers.homeType === "string" &&
+        answers.homeType &&
+        answers.homeType !== "Other"
           ? answers.homeType
           : "Residential home",
       heatingFuel:

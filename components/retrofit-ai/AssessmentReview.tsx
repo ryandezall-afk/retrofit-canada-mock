@@ -1,6 +1,6 @@
 "use client";
 
-import { getVisibleQuestions } from "@/data/questions";
+import { getOptionLabel, getVisibleQuestions } from "@/data/questions";
 import type { QuestionConfig, QuestionnaireAnswers } from "@/types";
 
 interface AssessmentReviewProps {
@@ -9,24 +9,39 @@ interface AssessmentReviewProps {
   onEditQuestion: (questionId: string) => void;
 }
 
+/** Shows the label the homeowner picked, plus any "Other" text they typed. */
+function formatChoice(
+  question: QuestionConfig,
+  answers: QuestionnaireAnswers,
+  value: string
+): string {
+  const label = getOptionLabel(question, value);
+  const option = question.options?.find((o) => o.value === value);
+  const otherText = option?.textField ? answers[option.textField] : undefined;
+  if (typeof otherText !== "string" || !otherText.trim()) return label;
+  // A typed year replaces "Enter exact year"; other text follows the label
+  return option?.textInput === "year"
+    ? otherText.trim()
+    : `${label}: ${otherText.trim()}`;
+}
+
 function formatReviewValue(
   question: QuestionConfig,
   answers: QuestionnaireAnswers
 ): string {
-  if (
-    question.id === "basementInsulation" &&
-    answers.foundationType === "Slab-on-grade"
-  ) {
-    return "Not applicable";
-  }
-
   const raw = answers[question.id];
   if (Array.isArray(raw)) {
-    return raw.length > 0 ? raw.join(", ") : "Not provided";
+    return raw.length > 0
+      ? raw.map((value) => formatChoice(question, answers, value)).join(", ")
+      : "Not provided";
   }
 
   const text = raw ?? "";
   if (!text) return "Not provided";
+
+  if (question.options) {
+    return formatChoice(question, answers, text);
+  }
 
   if (question.id === "floorArea") {
     const unit = answers.floorAreaUnit === "sqm" ? "sq. m." : "sq. ft.";

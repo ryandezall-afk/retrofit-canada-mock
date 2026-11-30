@@ -83,6 +83,17 @@ export const PERFORMANCE_LEVELS = [
   "Net-Zero Ready",
 ] as const;
 
+/** preBuildingCondition: "Building Condition" (before the retrofit). Checked 30 Nov 2026. */
+export const PRE_BUILDING_CONDITIONS = [
+  "Original – No Upgrades",
+  "Original – Aesthetic Upgrades Only",
+  "Original – Minor Performance Upgrades",
+  "Original – Moderate Performance Upgrades",
+  "Original – Major Performance Upgrades",
+  "Original – Mixed Aesthetic & Performance Upgrades",
+  "Unknown / Not Assessed",
+] as const;
+
 /** retrofitStatus: "Retrofit Status" */
 export const RETROFIT_STATUSES = [
   "Complete",
