@@ -38,11 +38,19 @@ export type RebateSyncResult =
     }
   | { status: "failed"; runId?: number; message: string };
 
+export interface ExistingRebateReference {
+  slug: string;
+  name: string;
+  province: string;
+  url: string;
+}
+
 export interface RebateScanOptions {
   apiKey?: string;
   model?: string;
   fetchImpl?: typeof fetch;
   timeoutMs?: number;
+  existingPrograms?: ExistingRebateReference[];
 }
 
 export interface RebateSyncOptions {
@@ -405,13 +413,72 @@ function normalizeRawPrograms(
   return normalized;
 }
 
+function normalizeProgramName(name: string): string {
+  return name
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim();
+}
+
+function stripProvincePrefix(slug: string, province: string): string {
+  const prefix = `${province.toLowerCase()}-`;
+  return slug.startsWith(prefix) ? slug.slice(prefix.length) : slug;
+}
+
+export function reconcileProgramSlugs(
+  programs: ScannedRebateProgram[],
+  existing: ExistingRebateReference[]
+): ScannedRebateProgram[] {
+  if (existing.length === 0) return programs;
+
+  const existingBySlug = new Map(existing.map((row) => [row.slug, row]));
+  const claimed = new Set<string>();
+
+  for (const prog of programs) {
+    const exact = existingBySlug.get(prog.slug);
+    if (exact && exact.province === prog.province) {
+      claimed.add(exact.slug);
+    }
+  }
+
+  const deduped = new Map<string, ScannedRebateProgram>();
+  for (const prog of programs) {
+    let resolvedSlug = prog.slug;
+    const exact = existingBySlug.get(prog.slug);
+
+    if (!exact || exact.province !== prog.province) {
+      const normName = normalizeProgramName(prog.name);
+      const baseSlug = stripProvincePrefix(prog.slug, prog.province);
+      const match = existing.find(
+        (row) =>
+          row.province === prog.province &&
+          !claimed.has(row.slug) &&
+          (normalizeProgramName(row.name) === normName ||
+            (baseSlug.length > 0 &&
+              stripProvincePrefix(row.slug, row.province) === baseSlug))
+      );
+      if (match) {
+        resolvedSlug = match.slug;
+        claimed.add(match.slug);
+      }
+    }
+
+    if (!deduped.has(resolvedSlug)) {
+      deduped.set(resolvedSlug, { ...prog, slug: resolvedSlug });
+    }
+  }
+
+  return Array.from(deduped.values());
+}
+
 async function extractProgramsFromOfficialPages(
   targets: RegionTarget[],
   pages: FetchedOfficialPage[],
   apiKey: string,
   model: string,
   fetchImpl: typeof fetch,
-  timeoutMs: number
+  timeoutMs: number,
+  existingPrograms?: ExistingRebateReference[]
 ): Promise<ScannedRebateProgram[]> {
   if (pages.length === 0) {
     throw new Error("Could not fetch any live official rebate pages.");
@@ -421,6 +488,14 @@ async function extractProgramsFromOfficialPages(
   const sourceExcerpts = pages
     .map((p) => `### [${p.regionCode}] ${p.url}\n${p.text}`)
     .join("\n\n");
+
+  const existingHint = existingPrograms?.length
+    ? `\nExisting database programs (if a program below is the same program, you MUST reuse its exact "slug"):\n` +
+      existingPrograms
+        .map((p) => `- ${p.slug} (${p.province}): ${p.name}`)
+        .join("\n") +
+      "\n"
+    : "";
 
   const promptText = `Extract residential home energy-efficiency retrofit rebates, grants, and clean-energy financing programs from the live official Canadian government, municipal, and utility web pages below.
 Return JSON matching:
@@ -450,7 +525,7 @@ Rules:
 - Every "url" MUST be one of the official https:// URLs provided below (or a direct trusted subdomain path from the page).
 - Set "status" to "closed" if the page states new applications are closed; set "waitlist" if paused/waitlisted; otherwise "active".
 - For federal programs use province "ALL"; for provincial/municipal/utility programs use the matching 2-letter province code.
-
+${existingHint}
 Live official pages:
 ${sourceExcerpts}`;
 
@@ -639,7 +714,8 @@ export async function scanRebatesForRegion(
       apiKey,
       model,
       fetchImpl,
-      timeoutMs
+      timeoutMs,
+      options.existingPrograms
     );
   }
 }
@@ -673,7 +749,8 @@ export async function scanAllCanadianRebates(
       apiKey,
       model,
       fetchImpl,
-      timeoutMs
+      timeoutMs,
+      options.existingPrograms
     );
     addPrograms(programs);
     return Array.from(bySlug.values());
@@ -694,7 +771,8 @@ export async function scanAllCanadianRebates(
         apiKey,
         model,
         fetchImpl,
-        timeoutMs
+        timeoutMs,
+        options.existingPrograms
       );
       addPrograms(programs);
       break;
@@ -792,8 +870,28 @@ export async function syncRebatePrograms(
   };
 
   try {
-    const programs = await (options.scanRebates ??
-      (() => scanAllCanadianRebates(options.scanOptions)))();
+    const { data: existing, error: existingError } = await db
+      .from("rebate_programs")
+      .select("slug,name,province,url,content_hash,is_active,updated_at");
+    if (existingError) {
+      return await fail(`Reading rebate_programs failed: ${existingError.message}`);
+    }
+
+    const existingPrograms: ExistingRebateReference[] = (existing ?? []).map((row) => ({
+      slug: row.slug as string,
+      name: row.name as string,
+      province: row.province as string,
+      url: row.url as string,
+    }));
+
+    const scannedPrograms = await (options.scanRebates ??
+      (() =>
+        scanAllCanadianRebates({
+          ...options.scanOptions,
+          existingPrograms,
+        })))();
+
+    const programs = reconcileProgramSlugs(scannedPrograms, existingPrograms);
 
     if (programs.length === 0) {
       return await fail("Gemini rebate scan returned no valid trusted programs; nothing changed.");
@@ -802,13 +900,6 @@ export async function syncRebatePrograms(
     const activeSlugs = new Set(
       programs.filter((p) => p.status !== "closed").map((p) => p.slug)
     );
-
-    const { data: existing, error: existingError } = await db
-      .from("rebate_programs")
-      .select("slug,content_hash,is_active,updated_at");
-    if (existingError) {
-      return await fail(`Reading rebate_programs failed: ${existingError.message}`);
-    }
 
     const bySlug = new Map((existing ?? []).map((row) => [row.slug as string, row]));
     const activeBefore = (existing ?? [])

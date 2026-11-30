@@ -10,6 +10,7 @@ import {
 } from "../lib/rebates";
 import {
   isTrustedProgramUrl,
+  reconcileProgramSlugs,
   scanRebatesForRegion,
   syncRebatePrograms,
   type ScannedRebateProgram,
@@ -165,7 +166,8 @@ check(
 
 // 4b. Test HTTP 429 on google_search falls back to official page fetch + standard gemini-3.5-flash
 let usedModelUrl = "";
-const fakeFallbackFetch = (async (input: RequestInfo | URL) => {
+let fallbackExtractionBody = "";
+const fakeFallbackFetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
   const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
   if (url.includes("generativelanguage.googleapis.com") && !usedModelUrl) {
     usedModelUrl = url;
@@ -181,6 +183,7 @@ const fakeFallbackFetch = (async (input: RequestInfo | URL) => {
     );
   }
   if (url.includes("generativelanguage.googleapis.com")) {
+    fallbackExtractionBody = typeof init?.body === "string" ? init.body : "";
     return new Response(
       JSON.stringify({
         candidates: [
@@ -220,11 +223,27 @@ const prevGeminiModel = process.env.GEMINI_MODEL;
 delete process.env.GEMINI_MODEL;
 const scannedFallback = await scanRebatesForRegion(
   { code: "AB", label: "Alberta" },
-  { apiKey: "fake-key", fetchImpl: fakeFallbackFetch }
+  {
+    apiKey: "fake-key",
+    fetchImpl: fakeFallbackFetch,
+    existingPrograms: [
+      {
+        slug: "ab-ceip",
+        name: "CEIP Alberta",
+        province: "AB",
+        url: "https://ceip.abmunis.ca/",
+      },
+    ],
+  }
 );
 if (prevGeminiModel !== undefined) process.env.GEMINI_MODEL = prevGeminiModel;
 check("defaults to gemini-3.5-flash when GEMINI_MODEL is unset", usedModelUrl.includes("gemini-3.5-flash"), usedModelUrl);
 check("429 on google_search falls back to official pages", scannedFallback.length === 1 && scannedFallback[0].slug === "ab-ceip", scannedFallback);
+check(
+  "extraction prompt includes existing slug hints",
+  fallbackExtractionBody.includes("ab-ceip (AB): CEIP Alberta"),
+  fallbackExtractionBody.slice(0, 300)
+);
 
 // 5. Sync + 30-day guard
 const day1 = new Date("2026-11-01T10:00:00Z");
@@ -307,6 +326,58 @@ check("31 days later deactivates removed program", resAfter30.status === "succes
 resetRebatesCacheForTests();
 const abAfterDeactivate = await getMatchingRebatesAsync("AB");
 check("deactivated program no longer returned", abAfterDeactivate.length === 1 && abAfterDeactivate[0].id === "cghl", abAfterDeactivate);
+
+// 8. Month-2+ slug drift reconciliation
+const reconciled = reconcileProgramSlugs(
+  [
+    { ...samplePrograms[0], slug: "canada-greener-homes-loan" },
+    { ...samplePrograms[1], slug: "ceip-alberta" },
+  ],
+  [
+    {
+      slug: "cghl",
+      name: "Canada Greener Homes Loan",
+      province: "ALL",
+      url: "https://natural-resources.canada.ca/loan",
+    },
+    {
+      slug: "ab-ceip",
+      name: "CEIP Alberta",
+      province: "AB",
+      url: "https://ceip.abmunis.ca/",
+    },
+  ]
+);
+check(
+  "reconcileProgramSlugs remaps drifted slugs by name/prefix within province",
+  reconciled.length === 2 && reconciled[0].slug === "cghl" && reconciled[1].slug === "ab-ceip",
+  reconciled
+);
+
+const resDrifted = await syncRebatePrograms(admin, {
+  now: new Date("2027-01-03T10:00:00Z"),
+  trigger: "cron",
+  scanRebates: async () => {
+    geminiCalls++;
+    return [{ ...samplePrograms[0], slug: "canada-greener-homes-loan" }];
+  },
+});
+check(
+  "syncRebatePrograms reconciles drifted slug without tripping 50% guard or duplicating",
+  resDrifted.status === "success" &&
+    resDrifted.inserted === 0 &&
+    resDrifted.deactivated === 0 &&
+    geminiCalls === 3,
+  resDrifted
+);
+
+resetRebatesCacheForTests();
+const dbAfterDrift = await getMatchingRebatesAsync("BC");
+check(
+  "original slug remains active without duplicate rows after drift",
+  dbAfterDrift.length === 1 && dbAfterDrift[0].id === "cghl",
+  dbAfterDrift
+);
 
 await pg.close();
 console.log(`\n${passed} passed, ${failed} failed`);
