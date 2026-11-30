@@ -301,7 +301,7 @@ const REGION_TARGETS: RegionTarget[] = [
     sourceUrls: [
       "https://www.homerenovationsavings.ca/",
       "https://www.enbridgegas.com/ontario/rebates-energy-conservation",
-      "https://www.toronto.ca/services-payments/water-environment/environmental-grants-incentives/home-energy-loan-program/",
+      "https://www.toronto.ca/services-payments/water-environment/environmental-grants-incentives/home-energy-loan-program-help/",
       "https://betterhomesottawa.ca/",
     ],
   },
@@ -310,20 +310,13 @@ const REGION_TARGETS: RegionTarget[] = [
     label: "Nova Scotia provincial and municipal residential energy efficiency rebates and solar financing (Efficiency Nova Scotia, Solar City Halifax)",
     sourceUrls: [
       "https://www.efficiencyns.ca/",
-      "https://www.halifax.ca/home-property/solar-city",
+      "https://www.halifax.ca/home-property/solar-projects/about-solar-city",
     ],
   },
   {
     code: "MB",
     label: "Manitoba residential energy efficiency rebates and home upgrade programs (Efficiency Manitoba)",
     sourceUrls: ["https://www.efficiencymb.ca/"],
-  },
-  {
-    code: "SK",
-    label: "Saskatchewan & municipal residential retrofit financing and rebate programs (Saskatoon Home Energy Loan Program HELP)",
-    sourceUrls: [
-      "https://www.saskatoon.ca/environmental-initiatives/sustainability/home-energy-loan-program-help",
-    ],
   },
   {
     code: "QC",
@@ -342,11 +335,6 @@ const REGION_TARGETS: RegionTarget[] = [
     code: "NL",
     label: "Newfoundland and Labrador residential energy efficiency and insulation rebates (takeCHARGE NL)",
     sourceUrls: ["https://takechargenl.ca/residential/"],
-  },
-  {
-    code: "YT",
-    label: "Yukon residential energy efficiency rebates and clean energy financing (Yukon Good Energy Rebates, Better Buildings Program)",
-    sourceUrls: ["https://yukon.ca/en/good-energy-rebates"],
   },
 ];
 

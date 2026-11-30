@@ -67,7 +67,7 @@ check("accepts takeCHARGE NL URL", isTrustedProgramUrl("https://takechargenl.ca/
 check(
   "accepts Toronto HELP URL",
   isTrustedProgramUrl(
-    "https://www.toronto.ca/services-payments/water-environment/environmental-grants-incentives/home-energy-loan-program/"
+    "https://www.toronto.ca/services-payments/water-environment/environmental-grants-incentives/home-energy-loan-program-help/"
   )
 );
 check("accepts Better Homes Ottawa URL", isTrustedProgramUrl("https://betterhomesottawa.ca/"));
@@ -77,7 +77,10 @@ check(
     "https://www.saskatoon.ca/environmental-initiatives/sustainability/home-energy-loan-program-help"
   )
 );
-check("accepts Solar City Halifax URL", isTrustedProgramUrl("https://www.halifax.ca/home-property/solar-city"));
+check(
+  "accepts Solar City Halifax URL",
+  isTrustedProgramUrl("https://www.halifax.ca/home-property/solar-projects/about-solar-city")
+);
 check("accepts Yukon Good Energy URL", isTrustedProgramUrl("https://yukon.ca/en/good-energy-rebates"));
 check("rejects http:// URL", !isTrustedProgramUrl("http://canada.ca/test"));
 check("rejects contractor blog URL", !isTrustedProgramUrl("https://bob-hvac-pros.com/rebates"));
