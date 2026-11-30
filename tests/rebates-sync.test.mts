@@ -12,6 +12,7 @@ import {
   isTrustedProgramUrl,
   parseGeminiProgramsJson,
   reconcileProgramSlugs,
+  scanAllCanadianRebates,
   scanRebatesForRegion,
   stripHtmlToText,
   syncRebatePrograms,
@@ -51,6 +52,14 @@ globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
 check("accepts official gc.ca URL", isTrustedProgramUrl("https://natural-resources.canada.ca/test"));
 check("accepts AB CEIP URL", isTrustedProgramUrl("https://ceip.abmunis.ca/"));
 check("accepts Edmonton Change Homes URL", isTrustedProgramUrl("https://homes.changeforclimate.ca/"));
+check("accepts Save Energy NB URL", isTrustedProgramUrl("https://www.saveenergynb.ca/"));
+check(
+  "accepts Quebec Renoclimat URL",
+  isTrustedProgramUrl(
+    "https://www.quebec.ca/en/housing-and-territory/heating-and-energy-consumption-at-home/grants-for-retrofits/renoclimat-financial-assistance"
+  )
+);
+check("accepts takeCHARGE NL URL", isTrustedProgramUrl("https://takechargenl.ca/"));
 check("rejects http:// URL", !isTrustedProgramUrl("http://canada.ca/test"));
 check("rejects contractor blog URL", !isTrustedProgramUrl("https://bob-hvac-pros.com/rebates"));
 
@@ -518,6 +527,92 @@ check(
   "parseGeminiProgramsJson throws descriptive error on malformed JSON",
   malformedError.startsWith("Gemini returned invalid rebate JSON:"),
   malformedError
+);
+
+// 12. Multi-region scoping: sourceUrls stay within province & missing province is skipped
+const prevGroundingForBatch = process.env.GEMINI_SEARCH_GROUNDING;
+delete process.env.GEMINI_SEARCH_GROUNDING;
+const qcRenoclimatUrl =
+  "https://www.quebec.ca/en/housing-and-territory/heating-and-energy-consumption-at-home/grants-for-retrofits/renoclimat-financial-assistance";
+const multiRegionFetch = (async (input: RequestInfo | URL) => {
+  const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
+  if (url.startsWith("https://www.canada.ca/")) {
+    return new Response(
+      `<html><body><main>${"Canada Greener Homes Loan interest-free financing for eligible residential deep retrofits. ".repeat(4)}</main></body></html>`,
+      { status: 200, headers: { "content-type": "text/html" } }
+    );
+  }
+  if (url.startsWith("https://www.quebec.ca/")) {
+    return new Response(
+      `<html><body><main>${"Renoclimat financial assistance for Quebec home insulation and heat pump retrofits. ".repeat(4)}</main></body></html>`,
+      { status: 200, headers: { "content-type": "text/html" } }
+    );
+  }
+  if (url.includes("generativelanguage.googleapis.com")) {
+    return new Response(
+      JSON.stringify({
+        candidates: [
+          {
+            content: {
+              parts: [
+                {
+                  text: JSON.stringify({
+                    programs: [
+                      {
+                        slug: "qc-renoclimat",
+                        name: "Rénoclimat",
+                        level: "Provincial",
+                        province: "QC",
+                        summary: "Quebec home energy evaluation and retrofit grants.",
+                        estimatedValue: "Measure dependent",
+                        eligibilityNotes: "Quebec homeowners.",
+                        eligibleUpgrades: ["Heat Pump", "Insulation"],
+                        url: qcRenoclimatUrl,
+                        status: "active",
+                      },
+                      {
+                        slug: "missing-prov",
+                        name: "Program Without Province",
+                        level: "Provincial",
+                        province: "",
+                        summary: "Should be skipped in multi-region extraction.",
+                        estimatedValue: "$500",
+                        eligibilityNotes: "N/A",
+                        eligibleUpgrades: [],
+                        url: "https://www.canada.ca/en/test",
+                        status: "active",
+                      },
+                    ],
+                  }),
+                },
+              ],
+            },
+          },
+        ],
+      }),
+      { status: 200, headers: { "content-type": "application/json" } }
+    );
+  }
+  return new Response("Forbidden", { status: 403 });
+}) as typeof fetch;
+
+const multiRegionPrograms = await scanAllCanadianRebates({
+  apiKey: "fake-key",
+  fetchImpl: multiRegionFetch,
+});
+if (prevGroundingForBatch !== undefined) process.env.GEMINI_SEARCH_GROUNDING = prevGroundingForBatch;
+
+check(
+  "multi-region scan drops items missing a valid province instead of defaulting to ALL",
+  multiRegionPrograms.length === 1 && multiRegionPrograms[0].slug === "qc-renoclimat",
+  multiRegionPrograms
+);
+check(
+  "multi-region scan keeps sourceUrls scoped to each program's province",
+  multiRegionPrograms[0].sourceUrls.length === 1 &&
+    multiRegionPrograms[0].sourceUrls[0] === qcRenoclimatUrl &&
+    !multiRegionPrograms[0].sourceUrls.some((u) => u.includes("canada.ca")),
+  multiRegionPrograms[0].sourceUrls
 );
 
 await pg.close();

@@ -90,6 +90,7 @@ const TRUSTED_EXACT_HOSTS = new Set([
   "saskatchewan.ca",
   "saskenergy.com",
   "saskpower.com",
+  "saveenergynb.ca",
   "takechargenl.ca",
   "toronto.ca",
   "vancouver.ca",
@@ -125,6 +126,7 @@ const TRUSTED_HOST_SUFFIXES = [
   ".saskpower.com",
   ".saskenergy.com",
   ".nbpower.com",
+  ".saveenergynb.ca",
   ".takechargenl.ca",
   ".retrofitcanada.com",
   ".calgary.ca",
@@ -301,6 +303,37 @@ const REGION_TARGETS: RegionTarget[] = [
     label: "Manitoba residential energy efficiency rebates and home upgrade programs (Efficiency Manitoba)",
     sourceUrls: ["https://www.efficiencymb.ca/"],
   },
+  {
+    code: "QC",
+    label: "Quebec residential retrofit rebates and heat pump grants (Rénoclimat, Hydro-Québec LogisVert)",
+    sourceUrls: [
+      "https://www.quebec.ca/en/housing-and-territory/heating-and-energy-consumption-at-home/grants-for-retrofits/renoclimat-financial-assistance",
+      "https://www.hydroquebec.com/mieux-consommer/logisvert/",
+    ],
+  },
+  {
+    code: "SK",
+    label: "Saskatchewan residential energy efficiency rebates and utility programs (SaskPower, SaskEnergy)",
+    sourceUrls: [
+      "https://www.saskpower.com/",
+      "https://www.saskenergy.com/",
+    ],
+  },
+  {
+    code: "NB",
+    label: "New Brunswick residential home energy efficiency and heat pump rebates (NB Power / Save Energy NB)",
+    sourceUrls: ["https://www.saveenergynb.ca/"],
+  },
+  {
+    code: "PE",
+    label: "Prince Edward Island residential energy efficiency rebates (efficiencyPEI)",
+    sourceUrls: ["https://www.princeedwardisland.ca/en/topic/efficiencypei"],
+  },
+  {
+    code: "NL",
+    label: "Newfoundland and Labrador residential energy efficiency and insulation rebates (takeCHARGE NL)",
+    sourceUrls: ["https://takechargenl.ca/"],
+  },
 ];
 
 interface GeminiGenerateResponse {
@@ -467,8 +500,8 @@ async function fetchOfficialPages(
 
 function normalizeRawPrograms(
   items: RawGeminiRebateItem[],
-  fallbackProvince: string,
-  extraSourceUrls: string[]
+  fallbackProvince: string | null,
+  extraSourceUrls: string[] | Map<string, string[]>
 ): ScannedRebateProgram[] {
   const normalized: ScannedRebateProgram[] = [];
   for (const item of items) {
@@ -476,7 +509,14 @@ function normalizeRawPrograms(
     const url = item.url?.trim() ?? "";
     if (!name || !isTrustedProgramUrl(url)) continue;
 
-    const province = (item.province?.trim().toUpperCase() || fallbackProvince).slice(0, 3);
+    const rawProvince = item.province?.trim().toUpperCase() || "";
+    const province = VALID_PROVINCES.has(rawProvince)
+      ? rawProvince
+      : fallbackProvince && VALID_PROVINCES.has(fallbackProvince)
+        ? fallbackProvince
+        : null;
+    if (!province) continue;
+
     const level: RebateLevel =
       item.level && VALID_LEVELS.has(item.level as RebateLevel)
         ? (item.level as RebateLevel)
@@ -491,6 +531,11 @@ function normalizeRawPrograms(
 
     const slug = slugify(item.slug?.trim() || `${province}-${name}`);
     if (!slug) continue;
+
+    const regionExtraUrls =
+      extraSourceUrls instanceof Map
+        ? (extraSourceUrls.get(province) ?? [])
+        : extraSourceUrls;
 
     normalized.push({
       slug,
@@ -507,7 +552,7 @@ function normalizeRawPrograms(
         ? item.eligibleUpgrades.filter((u): u is string => typeof u === "string" && Boolean(u.trim()))
         : [],
       url,
-      sourceUrls: Array.from(new Set([url, ...extraSourceUrls])).slice(0, 6),
+      sourceUrls: Array.from(new Set([url, ...regionExtraUrls])).slice(0, 6),
       status,
     });
   }
@@ -607,7 +652,7 @@ Return JSON matching:
       "slug": "short-kebab-slug",
       "name": "Official Program Name",
       "level": "Federal" | "Provincial" | "Municipal" | "Utility",
-      "province": "ALL" | "AB" | "BC" | "ON" | "NS" | "MB",
+      "province": "ALL" | "AB" | "BC" | "ON" | "QC" | "NS" | "SK" | "MB" | "NB" | "PE" | "NL",
       "city": null,
       "summary": "1-2 sentence plain summary",
       "estimatedValue": "e.g. Up to $40,000 (0% APR loan) or Measure dependent",
@@ -678,8 +723,14 @@ ${sourceExcerpts}`;
   if (!rawJsonText) return [];
 
   const items = parseGeminiProgramsJson(rawJsonText);
-  const fetchedUrls = pages.map((p) => p.url);
-  return normalizeRawPrograms(items, targets[0]?.code ?? "ALL", fetchedUrls);
+  const urlsByProvince = new Map<string, string[]>();
+  for (const page of pages) {
+    const list = urlsByProvince.get(page.regionCode) ?? [];
+    list.push(page.url);
+    urlsByProvince.set(page.regionCode, list);
+  }
+  const fallbackProvince = targets.length === 1 ? targets[0].code : null;
+  return normalizeRawPrograms(items, fallbackProvince, urlsByProvince);
 }
 
 function isGroundingFallbackStatus(err: unknown): err is GeminiApiError {
