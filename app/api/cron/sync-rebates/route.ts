@@ -1,8 +1,8 @@
 import { timingSafeEqual } from "node:crypto";
 import { revalidatePath, revalidateTag } from "next/cache";
 import { NextRequest, NextResponse } from "next/server";
-import { clearRebatesCache } from "@/lib/rebates";
-import { syncRebatePrograms } from "@/lib/retrofit-canada/rebate-sync";
+import { clearRebatesCache } from "@/lib/rebates/queries";
+import { syncRebatePrograms } from "@/lib/rebates/sync";
 import { REBATES_CACHE_TAG, getSupabaseAdmin } from "@/lib/server/supabase";
 
 export const dynamic = "force-dynamic";

@@ -47,8 +47,8 @@ capstone/
 │   └── globals.css                    # Tailwind CSS directives
 ├── lib/
 │   ├── case-studies.ts                # Reads case studies from Supabase (cached, server only)
-│   ├── rebates.ts                     # Reads active rebate programs from Supabase (cached, server only)
-│   ├── retrofit-canada/               # API client, mapper, case-study & rebate syncs, dropdown options
+│   ├── rebates/                       # Modular rebate queries, trusted sources, scraper, Gemini extractor & sync
+│   ├── retrofit-canada/               # Retrofit Canada API client, mapper, case-study sync, dropdown options
 │   └── server/supabase.ts             # Supabase clients (publishable key = read, secret key = sync)
 ├── supabase/migrations/               # SQL to create the case_studies and sync_runs tables
 ├── tests/                             # npm test: database rules + full sync pipeline (no keys needed)

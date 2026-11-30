@@ -11,17 +11,19 @@ import {
   clearRebatesCache,
   getMatchingRebatesAsync,
   resetRebatesCacheForTests,
-} from "../lib/rebates";
+} from "../lib/rebates/queries";
+import { isTrustedProgramUrl } from "../lib/rebates/sources";
+import { stripHtmlToText } from "../lib/rebates/scraper";
 import {
-  isTrustedProgramUrl,
   parseGeminiProgramsJson,
-  reconcileProgramSlugs,
   scanAllCanadianRebates,
   scanRebatesForRegion,
-  stripHtmlToText,
+} from "../lib/rebates/gemini-extract";
+import {
+  reconcileProgramSlugs,
   syncRebatePrograms,
-  type ScannedRebateProgram,
-} from "../lib/retrofit-canada/rebate-sync";
+} from "../lib/rebates/sync";
+import type { ScannedRebateProgram } from "../lib/rebates/types";
 import { getSupabaseAdmin, resetSupabaseClientsForTests } from "../lib/server/supabase";
 
 let passed = 0;
