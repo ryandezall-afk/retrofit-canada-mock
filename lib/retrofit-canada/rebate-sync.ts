@@ -70,6 +70,7 @@ const TRUSTED_EXACT_HOSTS = new Set([
   "alberta.ca",
   "bchydro.com",
   "betterhomesbc.ca",
+  "betterhomesottawa.ca",
   "calgary.ca",
   "canada.ca",
   "changeforclimate.ca",
@@ -79,6 +80,7 @@ const TRUSTED_EXACT_HOSTS = new Set([
   "efficiencyns.ca",
   "enbridgegas.com",
   "fortisbc.com",
+  "halifax.ca",
   "homerenovationsavings.ca",
   "hydroquebec.com",
   "nbpower.com",
@@ -88,12 +90,14 @@ const TRUSTED_EXACT_HOSTS = new Set([
   "quebec.ca",
   "retrofitcanada.com",
   "saskatchewan.ca",
+  "saskatoon.ca",
   "saskenergy.com",
   "saskpower.com",
   "saveenergynb.ca",
   "takechargenl.ca",
   "toronto.ca",
   "vancouver.ca",
+  "yukon.ca",
 ]);
 
 const TRUSTED_HOST_SUFFIXES = [
@@ -116,6 +120,7 @@ const TRUSTED_HOST_SUFFIXES = [
   ".gov.yk.ca",
   ".gouv.qc.ca",
   ".betterhomesbc.ca",
+  ".betterhomesottawa.ca",
   ".homerenovationsavings.ca",
   ".efficiencyns.ca",
   ".efficiencymb.ca",
@@ -131,10 +136,13 @@ const TRUSTED_HOST_SUFFIXES = [
   ".retrofitcanada.com",
   ".calgary.ca",
   ".edmonton.ca",
+  ".halifax.ca",
   ".ontario.ca",
   ".quebec.ca",
   ".saskatchewan.ca",
+  ".saskatoon.ca",
   ".princeedwardisland.ca",
+  ".yukon.ca",
 ];
 
 /** Verifies a URL uses HTTPS and points to an official Canadian government, municipal, or utility domain. */
@@ -289,21 +297,33 @@ const REGION_TARGETS: RegionTarget[] = [
   },
   {
     code: "ON",
-    label: "Ontario residential retrofit rebates and loans (such as Home Renovation Savings, Enbridge Gas, provincial programs)",
+    label: "Ontario provincial and municipal residential retrofit rebates and loans (Home Renovation Savings, Enbridge Gas, Toronto HELP, Better Homes Ottawa)",
     sourceUrls: [
       "https://www.homerenovationsavings.ca/",
       "https://www.enbridgegas.com/ontario/rebates-energy-conservation",
+      "https://www.toronto.ca/services-payments/water-environment/environmental-grants-incentives/home-energy-loan-program/",
+      "https://betterhomesottawa.ca/",
     ],
   },
   {
     code: "NS",
-    label: "Nova Scotia residential energy efficiency rebates and heat pump programs (Efficiency Nova Scotia)",
-    sourceUrls: ["https://www.efficiencyns.ca/"],
+    label: "Nova Scotia provincial and municipal residential energy efficiency rebates and solar financing (Efficiency Nova Scotia, Solar City Halifax)",
+    sourceUrls: [
+      "https://www.efficiencyns.ca/",
+      "https://www.halifax.ca/home-property/solar-city",
+    ],
   },
   {
     code: "MB",
     label: "Manitoba residential energy efficiency rebates and home upgrade programs (Efficiency Manitoba)",
     sourceUrls: ["https://www.efficiencymb.ca/"],
+  },
+  {
+    code: "SK",
+    label: "Saskatchewan & municipal residential retrofit financing and rebate programs (Saskatoon Home Energy Loan Program HELP)",
+    sourceUrls: [
+      "https://www.saskatoon.ca/environmental-initiatives/sustainability/home-energy-loan-program-help",
+    ],
   },
   {
     code: "QC",
@@ -322,6 +342,11 @@ const REGION_TARGETS: RegionTarget[] = [
     code: "NL",
     label: "Newfoundland and Labrador residential energy efficiency and insulation rebates (takeCHARGE NL)",
     sourceUrls: ["https://takechargenl.ca/residential/"],
+  },
+  {
+    code: "YT",
+    label: "Yukon residential energy efficiency rebates and clean energy financing (Yukon Good Energy Rebates, Better Buildings Program)",
+    sourceUrls: ["https://yukon.ca/en/good-energy-rebates"],
   },
 ];
 
@@ -653,7 +678,7 @@ Return JSON matching:
       "slug": "short-kebab-slug",
       "name": "Official Program Name",
       "level": "Federal" | "Provincial" | "Municipal" | "Utility",
-      "province": "ALL" | "AB" | "BC" | "ON" | "QC" | "NS" | "SK" | "MB" | "NB" | "PE" | "NL",
+      "province": "ALL" | "AB" | "BC" | "ON" | "QC" | "NS" | "SK" | "MB" | "NB" | "PE" | "NL" | "YT",
       "city": null,
       "summary": "1-2 sentence plain summary",
       "estimatedValue": "e.g. Up to $40,000 (0% APR loan) or Measure dependent",
