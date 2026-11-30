@@ -544,8 +544,8 @@ check(
 // 12. Multi-region scoping: sourceUrls stay within province & missing province is skipped
 const prevGroundingForBatch = process.env.GEMINI_SEARCH_GROUNDING;
 delete process.env.GEMINI_SEARCH_GROUNDING;
-const qcRenoclimatUrl =
-  "https://www.quebec.ca/en/housing-and-territory/heating-and-energy-consumption-at-home/grants-for-retrofits/renoclimat-financial-assistance";
+const qcLogisVertUrl =
+  "https://www.hydroquebec.com/residential/energy-wise/financial-assistance/logisvert/";
 const multiRegionFetch = (async (input: RequestInfo | URL) => {
   const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
   if (url.startsWith("https://www.canada.ca/")) {
@@ -554,9 +554,9 @@ const multiRegionFetch = (async (input: RequestInfo | URL) => {
       { status: 200, headers: { "content-type": "text/html" } }
     );
   }
-  if (url.startsWith("https://www.quebec.ca/")) {
+  if (url.startsWith("https://www.hydroquebec.com/")) {
     return new Response(
-      `<html><body><main>${"Renoclimat financial assistance for Quebec home insulation and heat pump retrofits. ".repeat(4)}</main></body></html>`,
+      `<html><body><main>${"Hydro-Quebec LogisVert financial assistance for Quebec home heat pump and insulation retrofits. ".repeat(4)}</main></body></html>`,
       { status: 200, headers: { "content-type": "text/html" } }
     );
   }
@@ -571,15 +571,15 @@ const multiRegionFetch = (async (input: RequestInfo | URL) => {
                   text: JSON.stringify({
                     programs: [
                       {
-                        slug: "qc-renoclimat",
-                        name: "Rénoclimat",
-                        level: "Provincial",
+                        slug: "qc-logisvert",
+                        name: "Hydro-Québec LogisVert",
+                        level: "Utility",
                         province: "QC",
-                        summary: "Quebec home energy evaluation and retrofit grants.",
-                        estimatedValue: "Measure dependent",
+                        summary: "Quebec residential heat pump and energy efficiency grants.",
+                        estimatedValue: "Up to $6,700",
                         eligibilityNotes: "Quebec homeowners.",
                         eligibleUpgrades: ["Heat Pump", "Insulation"],
-                        url: qcRenoclimatUrl,
+                        url: qcLogisVertUrl,
                         status: "active",
                       },
                       {
@@ -616,13 +616,13 @@ if (prevGroundingForBatch !== undefined) process.env.GEMINI_SEARCH_GROUNDING = p
 
 check(
   "multi-region scan drops items missing a valid province instead of defaulting to ALL",
-  multiRegionPrograms.length === 1 && multiRegionPrograms[0].slug === "qc-renoclimat",
+  multiRegionPrograms.length === 1 && multiRegionPrograms[0].slug === "qc-logisvert",
   multiRegionPrograms
 );
 check(
   "multi-region scan keeps sourceUrls scoped to each program's province",
-  multiRegionPrograms[0].sourceUrls.length === 1 &&
-    multiRegionPrograms[0].sourceUrls[0] === qcRenoclimatUrl &&
+  multiRegionPrograms[0].sourceUrls.includes(qcLogisVertUrl) &&
+    multiRegionPrograms[0].sourceUrls.every((u) => u.includes("hydroquebec.com")) &&
     !multiRegionPrograms[0].sourceUrls.some((u) => u.includes("canada.ca")),
   multiRegionPrograms[0].sourceUrls
 );

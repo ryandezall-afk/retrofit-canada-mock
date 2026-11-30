@@ -305,34 +305,21 @@ const REGION_TARGETS: RegionTarget[] = [
   },
   {
     code: "QC",
-    label: "Quebec residential retrofit rebates and heat pump grants (Rénoclimat, Hydro-Québec LogisVert)",
+    label: "Quebec residential retrofit rebates and heat pump grants (Hydro-Québec LogisVert and residential energy-efficiency programs)",
     sourceUrls: [
-      "https://www.quebec.ca/en/housing-and-territory/heating-and-energy-consumption-at-home/grants-for-retrofits/renoclimat-financial-assistance",
-      "https://www.hydroquebec.com/mieux-consommer/logisvert/",
-    ],
-  },
-  {
-    code: "SK",
-    label: "Saskatchewan residential energy efficiency rebates and utility programs (SaskPower, SaskEnergy)",
-    sourceUrls: [
-      "https://www.saskpower.com/",
-      "https://www.saskenergy.com/",
+      "https://www.hydroquebec.com/residential/energy-wise/",
+      "https://www.hydroquebec.com/residential/energy-wise/financial-assistance/logisvert/",
     ],
   },
   {
     code: "NB",
     label: "New Brunswick residential home energy efficiency and heat pump rebates (NB Power / Save Energy NB)",
-    sourceUrls: ["https://www.saveenergynb.ca/"],
-  },
-  {
-    code: "PE",
-    label: "Prince Edward Island residential energy efficiency rebates (efficiencyPEI)",
-    sourceUrls: ["https://www.princeedwardisland.ca/en/topic/efficiencypei"],
+    sourceUrls: ["https://www.saveenergynb.ca/en/save-energy/residential/"],
   },
   {
     code: "NL",
     label: "Newfoundland and Labrador residential energy efficiency and insulation rebates (takeCHARGE NL)",
-    sourceUrls: ["https://takechargenl.ca/"],
+    sourceUrls: ["https://takechargenl.ca/residential/"],
   },
 ];
 
@@ -637,7 +624,7 @@ async function extractProgramsFromOfficialPages(
     .join("\n\n");
 
   const existingHint = existingPrograms?.length
-    ? `\nExisting database programs (if a program below is the same program, you MUST reuse its exact "slug"):\n` +
+    ? `\nExisting database programs (reuse the exact "slug" when a page describes one of these programs, AND also extract any NEW programs covered by the live pages below that are not listed here):\n` +
       existingPrograms
         .map((p) => `- ${p.slug} (${p.province}): ${p.name}`)
         .join("\n") +
