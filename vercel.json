@@ -1,13 +1,15 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "crons": [
-    {
+  "schedules": {
+    "sync-case-studies": {
       "path": "/api/cron/sync-case-studies",
-      "schedule": "0 9 * * *"
+      "schedule": "0 9 * * *",
+      "requestMethod": "GET"
     },
-    {
+    "sync-rebates": {
       "path": "/api/cron/sync-rebates",
-      "schedule": "0 10 * * *"
+      "schedule": "0 10 * * *",
+      "requestMethod": "GET"
     }
-  ]
+  }
 }
