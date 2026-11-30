@@ -152,6 +152,8 @@ export function isTrustedProgramUrl(rawUrl: string): boolean {
 
 const VALID_LEVELS = new Set<RebateLevel>(["Federal", "Provincial", "Municipal", "Utility"]);
 const VALID_STATUSES = new Set<RebateStatus>(["active", "waitlist", "closed"]);
+const CLOSED_INTAKE_PATTERN =
+  /\b(application\s+intake\s+(is\s+)?closed|closed\s+to\s+new\s+applicants?|no\s+longer\s+accepting\s+(new\s+)?applications?|intake\s+(is\s+)?closed\b|program\s+(has\s+)?ended)\b/i;
 
 const VALID_PROVINCES = new Set([
   "ALL",
@@ -511,13 +513,25 @@ function normalizeRawPrograms(
           ? "Federal"
           : "Provincial";
 
-    const status: RebateStatus =
+    let status: RebateStatus =
       item.status && VALID_STATUSES.has(item.status as RebateStatus)
         ? (item.status as RebateStatus)
         : "active";
 
     const slug = slugify(item.slug?.trim() || `${province}-${name}`);
     if (!slug) continue;
+
+    const summary = item.summary?.trim() || name;
+    const eligibilityNotes =
+      item.eligibilityNotes?.trim() ||
+      "Verify current intake and pre-retrofit audit rules on the official program page.";
+
+    if (
+      status === "active" &&
+      CLOSED_INTAKE_PATTERN.test(`${eligibilityNotes} ${summary}`)
+    ) {
+      status = "closed";
+    }
 
     const regionExtraUrls =
       extraSourceUrls instanceof Map
@@ -530,11 +544,9 @@ function normalizeRawPrograms(
       level,
       province,
       city: item.city?.trim() || null,
-      summary: item.summary?.trim() || name,
+      summary,
       estimatedValue: item.estimatedValue?.trim() || "Program dependent",
-      eligibilityNotes:
-        item.eligibilityNotes?.trim() ||
-        "Verify current intake and pre-retrofit audit rules on the official program page.",
+      eligibilityNotes,
       eligibleUpgrades: Array.isArray(item.eligibleUpgrades)
         ? item.eligibleUpgrades.filter((u): u is string => typeof u === "string" && Boolean(u.trim()))
         : [],
@@ -631,6 +643,8 @@ async function extractProgramsFromOfficialPages(
       "\n"
     : "";
 
+  const todayIso = new Date().toISOString().slice(0, 10);
+
   const promptText = `Extract residential home energy-efficiency retrofit rebates, grants, and clean-energy financing programs from the live official Canadian government, municipal, and utility web pages below.
 Return JSON matching:
 {
@@ -656,8 +670,9 @@ ${targetList}
 
 Rules:
 - Extract each distinct residential retrofit grant, rebate, or financing program covered by the live pages below (including federal, provincial, municipal, utility, and programs whose intake has closed). Do not invent dollar amounts or URLs.
+- Only extract specific, actionable rebate, grant, or financing programs — do NOT include generic umbrella/initiative overview pages (such as "Canada Greener Homes Initiative") as a separate program when its individual sub-programs are already listed.
 - Every "url" MUST be one of the official https:// URLs provided below (or a direct trusted subdomain path from the page).
-- Set "status" to "closed" if the page states new applications are closed; set "waitlist" if paused/waitlisted; otherwise "active".
+- Today's date is ${todayIso}. Set "status" to "closed" if the page states new applications are closed, intake has ended, funding is exhausted, or the application deadline is before ${todayIso} (even if existing applicants can still submit post-retrofit claims). Set "waitlist" if intake is paused, waitlisted, or between seasonal rounds; otherwise "active".
 - For federal programs use province "ALL"; for provincial/municipal/utility programs use the matching 2-letter province code.
 ${existingHint}
 Live official pages:

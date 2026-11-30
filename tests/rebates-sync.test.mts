@@ -267,6 +267,11 @@ check(
   fallbackExtractionBody.includes("ab-ceip (AB): CEIP Alberta"),
   fallbackExtractionBody.slice(0, 300)
 );
+check(
+  "extraction prompt includes today's date for closed-intake checks",
+  fallbackExtractionBody.includes(`Today's date is ${new Date().toISOString().slice(0, 10)}`),
+  fallbackExtractionBody.slice(0, 300)
+);
 const parsedFallbackBody = JSON.parse(fallbackExtractionBody) as {
   generationConfig?: { responseSchema?: { required?: string[] } };
 };
@@ -688,6 +693,66 @@ check(
     municipalOrder[1] === "CEIP Alberta" &&
     municipalOrder[2] === "Calgary Clean Energy Improvement Program",
   municipalOrder
+);
+
+// 14. Closed-intake safety net coerces "active" -> "closed" when notes state intake closed
+const prevGroundingForClosed = process.env.GEMINI_SEARCH_GROUNDING;
+delete process.env.GEMINI_SEARCH_GROUNDING;
+const closedSafetyFetch = (async (input: RequestInfo | URL) => {
+  const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
+  if (url.startsWith("https://www.canada.ca/")) {
+    return new Response(
+      `<html><body><main>${"Oil to Heat Pump Affordability program application intake closed July 31, 2026. ".repeat(4)}</main></body></html>`,
+      { status: 200, headers: { "content-type": "text/html" } }
+    );
+  }
+  if (url.includes("generativelanguage.googleapis.com")) {
+    return new Response(
+      JSON.stringify({
+        candidates: [
+          {
+            content: {
+              parts: [
+                {
+                  text: JSON.stringify({
+                    programs: [
+                      {
+                        slug: "ohpa",
+                        name: "Oil to Heat Pump Affordability Program",
+                        level: "Federal",
+                        province: "ALL",
+                        summary: "Upfront grant for oil-heated homes.",
+                        estimatedValue: "Up to $10,000",
+                        eligibilityNotes: "Application intake closed July 31, 2026.",
+                        eligibleUpgrades: ["Heat Pump"],
+                        url: "https://www.canada.ca/en/environment-climate-change/services/energy-efficiency/home-energy-efficiency/canada-greener-homes-initiative/oil-heat-pump-affordability-program.html",
+                        status: "active",
+                      },
+                    ],
+                  }),
+                },
+              ],
+            },
+          },
+        ],
+      }),
+      { status: 200, headers: { "content-type": "application/json" } }
+    );
+  }
+  return new Response("Forbidden", { status: 403 });
+}) as typeof fetch;
+
+const closedSafetyPrograms = await scanAllCanadianRebates({
+  apiKey: "fake-key",
+  fetchImpl: closedSafetyFetch,
+});
+if (prevGroundingForClosed !== undefined) {
+  process.env.GEMINI_SEARCH_GROUNDING = prevGroundingForClosed;
+}
+check(
+  "closed-intake safety net marks active program with closed notes as closed",
+  closedSafetyPrograms.length === 1 && closedSafetyPrograms[0].status === "closed",
+  closedSafetyPrograms
 );
 
 await pg.close();
