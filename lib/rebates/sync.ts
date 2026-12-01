@@ -1,3 +1,17 @@
+/**
+ * Monthly Canadian Rebate Synchronization Pipeline (`rebate_programs` table)
+ *
+ * Flow (`syncRebatePrograms`):
+ *   1. Throttle check: skips if a successful rebate sync ran within 30 days (unless `force: true`)
+ *      or if another rebate sync is currently `"running"` (<15 min old).
+ *   2. Loads active program references as slug hints, then runs `scanAllCanadianRebatesWithCoverage`.
+ *   3. Reconciles drifted slugs (`reconcileProgramSlugs`) against existing active rows by normalized name/prefix.
+ *   4. Province dropout protection & 50% deactivation guard: only evaluates deactivations for provinces
+ *      whose pages were successfully fetched, and refuses to deactivate >50% of active records.
+ *   5. Upserts changed rows by content hash, marks removed rows `closed` + `is_active = false`,
+ *      and logs outcomes to `sync_runs` (`sync_type = "rebates"`).
+ */
+
 import { createHash } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { scanAllCanadianRebatesWithCoverage } from "./gemini-extract";

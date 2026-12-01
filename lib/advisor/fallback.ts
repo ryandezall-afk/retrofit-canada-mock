@@ -1,3 +1,8 @@
+/**
+ * Deterministic Envelope-First assessment builder used when Gemini is unavailable
+ * or explicitly bypassed. Combines rule-based upgrade sizing with live Supabase rebate matches.
+ */
+
 import { SLAB_ON_GRADE } from "@/data/questions";
 import { getFallbackRebates, getMatchingRebatesAsync } from "@/lib/rebates";
 import type { ValidatedAssessmentInput } from "./validation";

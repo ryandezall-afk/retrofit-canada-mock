@@ -1,3 +1,13 @@
+/**
+ * Retrofit AI questionnaire helpers, validation, and shared option builders (finalized Nov 2026).
+ *
+ * Where Retrofit Canada asked us to match their case-study repository, the saved answer
+ * value is the exact string from their API (lib/case-studies/options.ts) and the label
+ * is the friendlier wording shown to homeowners. That lets the advisor compare answers
+ * directly with case-study fields (Type of Building, Foundation Type, Building Condition,
+ * Project Priorities).
+ */
+
 import type {
   AnswerValue,
   QuestionConfig,
@@ -6,16 +16,6 @@ import type {
   QuestionnaireAnswers,
 } from "@/types";
 import { FOUNDATION_TYPES, PROJECT_PRIORITIES } from "@/lib/case-studies/options";
-
-/**
- * Retrofit AI questionnaire helpers, finalized with Retrofit Canada's notes (Nov 2026).
- *
- * Where Retrofit Canada asked us to match their case-study repository, the saved answer
- * value is the exact string from their API (lib/case-studies/options.ts) and the label
- * is the friendlier wording shown to homeowners. That lets the advisor compare answers
- * directly with case-study fields (Type of Building, Foundation Type, Building Condition,
- * Project Priorities).
- */
 
 /** Saved value for "Slab on grade" (Retrofit Canada's spelling). */
 export const SLAB_ON_GRADE: (typeof FOUNDATION_TYPES)[number] = "Slab-on-Grade";

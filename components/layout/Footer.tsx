@@ -1,5 +1,9 @@
 'use client';
 
+/**
+ * Global site footer with newsletter signup, legal links, and partner logos.
+ */
+
 import React, { useState } from 'react';
 import Link from 'next/link';
 

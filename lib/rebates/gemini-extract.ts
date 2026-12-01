@@ -1,3 +1,22 @@
+/**
+ * Canadian Rebate Program Extractor (Official Portals + Gemini)
+ *
+ * Scans official Canadian federal, provincial, municipal, and utility rebate portals
+ * (`lib/rebates/sources.ts` + `lib/rebates/scraper.ts`) and extracts structured programs
+ * using Gemini `responseSchema` with model fallback (`gemini-3.5-flash` -> flash-lite models).
+ *
+ * Accuracy & safety rules:
+ *   - Enforces allowlisted `https://` official domains and strict province/level/status validation.
+ *   - Injects today's ISO date and existing Supabase slugs to prevent closed programs and slug drift.
+ *   - Applies a deterministic `CLOSED_INTAKE_PATTERN` guard to downgrade closed-intake text.
+ *   - Tracks which provinces were actually fetched so transient portal errors don't drop live data.
+ *
+ * Environment variables:
+ *   - `GEMINI_API_KEY`            Required for extraction
+ *   - `GEMINI_MODEL`              Primary extraction model (default: `gemini-3.5-flash`)
+ *   - `GEMINI_SEARCH_GROUNDING`   Set `"true"` on paid tiers to use Google Search Grounding (auto-falls back on 429)
+ */
+
 import { fetchOfficialPages } from "./scraper";
 import {
   isTrustedProgramUrl,

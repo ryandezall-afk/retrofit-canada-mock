@@ -1,3 +1,6 @@
+/**
+ * Retrofit AI page hosting the multi-step homeowner assessment wizard and report view.
+ */
 
 import type { Metadata } from "next";
 import RetrofitForm from "@/components/retrofit-ai/RetrofitForm";

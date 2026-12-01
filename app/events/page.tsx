@@ -1,5 +1,9 @@
 'use client';
 
+/**
+ * Events page listing past Retrofit Canada conferences, webinars, and workshops.
+ */
+
 import React from 'react';
 import eventsData from '@/data/events.json';
 

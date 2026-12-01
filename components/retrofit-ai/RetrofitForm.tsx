@@ -1,5 +1,11 @@
 "use client";
 
+/**
+ * Multi-step Retrofit AI assessment wizard. Manages conditional question visibility,
+ * sessionStorage draft persistence via useSyncExternalStore, answer review, and submission
+ * to POST /api/advisor.
+ */
+
 import { useRef, useState, useSyncExternalStore } from "react";
 import {
   assessmentQuestions,

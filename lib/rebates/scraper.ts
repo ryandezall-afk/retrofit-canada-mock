@@ -1,3 +1,8 @@
+/**
+ * Fetches allowlisted official rebate portals and strips navigation, scripts,
+ * headers, and footers to extract compact main-body text for Gemini analysis.
+ */
+
 import { isTrustedProgramUrl } from "./sources";
 import type { FetchedOfficialPage, RegionTarget } from "./types";
 

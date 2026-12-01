@@ -1,10 +1,13 @@
-// Runs the case-study sync now: Retrofit Canada API -> Supabase.
-//
-//   npm run sync:case-studies                 (your local app; start `npm run dev` first)
-//   npm run sync:case-studies -- https://your-app.vercel.app
-//
-// It calls /api/cron/sync-case-studies?force=1 with CRON_SECRET from .env.local, so it downloads
-// even if the last sync was less than 30 days ago.
+/**
+ * CLI trigger for the case-study sync: Retrofit Canada API -> Supabase (`case_studies`).
+ *
+ * Usage:
+ *   npm run sync:case-studies                 (local dev server; start `npm run dev` first)
+ *   npm run sync:case-studies -- https://your-app.vercel.app
+ *
+ * Calls /api/cron/sync-case-studies?force=1 with CRON_SECRET from .env.local,
+ * forcing an immediate sync even if the 30-day throttle has not elapsed.
+ */
 
 const target = (process.argv[2] ?? "http://localhost:3000").replace(/\/+$/, "");
 const secret = process.env.CRON_SECRET?.trim();

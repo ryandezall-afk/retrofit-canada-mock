@@ -1,5 +1,9 @@
 'use client';
 
+/**
+ * About page presenting Retrofit Canada's 2050 mission, leadership profiles, and partners.
+ */
+
 import React, { useState } from 'react';
 import teamMembers from '@/data/team.json';
 

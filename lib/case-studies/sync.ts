@@ -1,3 +1,15 @@
+/**
+ * Monthly Retrofit Canada Case-Study Synchronization Pipeline (`case_studies` table)
+ *
+ * Flow (`syncCaseStudies`):
+ *   1. Throttle check: skips if a successful run occurred within 30 days (unless `force: true`)
+ *      or if another sync has been `"running"` for less than 15 minutes.
+ *   2. Fetch all case studies from Retrofit Canada's API (`lib/case-studies/client.ts`) and map rows.
+ *   3. Safety guard: aborts with zero DB writes if >50% of active records suddenly disappear.
+ *   4. Upsert new/changed records by SHA-256 content hash, soft-deactivate removed slugs (`is_active = false`),
+ *      and record run metrics/errors in `sync_runs` (`sync_type = "case_studies"`).
+ */
+
 import { createHash } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { fetchAllCaseStudies, type ClientOptions } from "./client";

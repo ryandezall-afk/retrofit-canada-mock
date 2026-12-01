@@ -1,3 +1,7 @@
+/**
+ * Section 1 (Retrofit Suitability Check) questions: home condition, time in home, and planned repairs.
+ */
+
 import type { QuestionConfig } from "@/types";
 import { PRE_BUILDING_CONDITIONS } from "@/lib/case-studies/options";
 import { officialOption, toOptions } from "./helpers";

@@ -1,3 +1,8 @@
+/**
+ * Home landing page introducing deep energy retrofits, featured case studies,
+ * the Retrofit Roadmap overview, and program partners.
+ */
+
 import React from 'react';
 import Link from 'next/link';
 import { ArrowRight } from 'lucide-react';

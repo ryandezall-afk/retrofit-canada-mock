@@ -1,3 +1,8 @@
+/**
+ * Dynamic Case Study detail page (ISR daily) displaying full pre/post metrics,
+ * technical upgrades, project team, and narrative from Supabase.
+ */
+
 import React from "react";
 import { notFound } from "next/navigation";
 import CaseStudyDetail from "@/components/case-studies/CaseStudyDetail";

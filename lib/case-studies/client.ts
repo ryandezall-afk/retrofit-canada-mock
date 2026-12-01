@@ -1,3 +1,8 @@
+/**
+ * HTTP client for Retrofit Canada's public v1 API. Fetches the case-study index
+ * and hydrates each record's full specification payload with bounded concurrency and retries.
+ */
+
 import type {
   RcCaseStudy,
   RcCaseStudyListResponse,

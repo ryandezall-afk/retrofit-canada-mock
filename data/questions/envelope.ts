@@ -1,3 +1,7 @@
+/**
+ * Section 3 (Insulation & Building Envelope) questions: foundation, basement, attic, cladding, windows, and drafts.
+ */
+
 import type { QuestionConfig } from "@/types";
 import { FOUNDATION_TYPES } from "@/lib/case-studies/options";
 import {

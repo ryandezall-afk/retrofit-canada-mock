@@ -1,5 +1,9 @@
 'use client';
 
+/**
+ * Interactive 6-step Retrofit Roadmap guide explaining the envelope-first upgrade sequence.
+ */
+
 import React, { useState } from 'react';
 import Link from 'next/link';
 import { ROADMAP_STEPS } from '@/data/roadmap';

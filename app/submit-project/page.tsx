@@ -1,5 +1,9 @@
 'use client';
 
+/**
+ * Case-study intake form for homeowners, contractors, and energy advisors.
+ */
+
 import React, { useState } from 'react';
 import Link from 'next/link';
 import { PlusCircle, CheckCircle2, ShieldCheck, ArrowRight, Building, Layers, Flame, Award } from 'lucide-react';

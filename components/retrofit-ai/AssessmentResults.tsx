@@ -1,5 +1,11 @@
 "use client";
 
+/**
+ * Displays the completed Retrofit AI assessment report: property snapshot, estimated
+ * energy savings, prioritized recommendations, matched rebate programs, comparable
+ * case studies, and print-to-PDF export.
+ */
+
 import Link from "next/link";
 import {
   AlertCircle,
@@ -348,7 +354,7 @@ export default function AssessmentResults({
         </div>
       </div>
 
-      {/* Matched Case Studies from Mock Retrofit Canada API */}
+      {/* Matched Case Studies */}
       <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-md sm:p-8 print:break-inside-avoid print:shadow-none">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>

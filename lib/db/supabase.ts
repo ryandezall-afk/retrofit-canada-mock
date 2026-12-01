@@ -1,5 +1,3 @@
-import { createClient, type SupabaseClient } from "@supabase/supabase-js";
-
 /**
  * Two Supabase clients, both used only on the server:
  *
@@ -11,6 +9,8 @@ import { createClient, type SupabaseClient } from "@supabase/supabase-js";
  *
  * Both return null when their variables are missing, so the site still starts (with no case studies).
  */
+
+import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 
 /** Tag on cached case-study reads; the sync calls revalidateTag(CASE_STUDIES_CACHE_TAG). */
 export const CASE_STUDIES_CACHE_TAG = "case-studies";

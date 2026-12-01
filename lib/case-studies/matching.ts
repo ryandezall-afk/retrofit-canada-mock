@@ -1,3 +1,21 @@
+/**
+ * Case-Study Cache & Homeowner Similarity Matcher
+ *
+ * Maintains a 1-hour in-memory cache of published Supabase case studies with single-flight
+ * deduplication (concurrent requests share one DB read; if Supabase fails, serves the last good list).
+ *
+ * Matching logic (`findMatchingCaseStudies`):
+ *   - Excludes non-residential ("Part 3", office, utility, commercial) buildings.
+ *   - Scores each residential candidate on:
+ *       * Same province inferred from postal FSA (+40)
+ *       * Detailed energy/financial metrics available (+20)
+ *       * Exact home type match (+22) or same building family (+11)
+ *       * Build era within 15 years (+18) or 30 years (+9)
+ *
+ * Environment variables:
+ *   - `RETROFIT_CANADA_CACHE_TTL_MS`  In-memory cache TTL in ms (default: 1 hour)
+ */
+
 import { getCaseStudyRows } from "./queries";
 import type { CaseStudyRow } from "./types";
 import type {

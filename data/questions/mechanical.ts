@@ -1,3 +1,7 @@
+/**
+ * Section 4 (Heating & Cooling) questions: heating fuel, equipment, age, cooling, water heating, and panel amps.
+ */
+
 import type { QuestionConfig } from "@/types";
 import { caseStudyPhoto, guideImage, toOptions } from "./helpers";
 

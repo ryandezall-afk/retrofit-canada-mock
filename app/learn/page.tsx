@@ -1,5 +1,9 @@
 'use client';
 
+/**
+ * Educational hub introducing deep energy retrofit concepts, technical resources, and FAQs.
+ */
+
 import React from 'react';
 import learnData from '@/data/learn.json';
 

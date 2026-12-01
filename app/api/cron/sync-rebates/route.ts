@@ -1,3 +1,10 @@
+/**
+ * GET / POST /api/cron/sync-rebates
+ * Scheduled endpoint (Vercel Schedules) that refreshes Canadian rebate programs
+ * in Supabase via official portals + Gemini at most once every 30 days (or with ?force=1),
+ * protected by Bearer CRON_SECRET auth, and invalidates cached rebate lookups.
+ */
+
 import { timingSafeEqual } from "node:crypto";
 import { revalidatePath, revalidateTag } from "next/cache";
 import { NextRequest, NextResponse } from "next/server";

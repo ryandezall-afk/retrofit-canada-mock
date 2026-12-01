@@ -1,3 +1,7 @@
+/**
+ * Static content for the 6-step Retrofit Roadmap guide (app/the-retrofit-roadmap).
+ */
+
 import { RoadmapStepData } from '@/types';
 
 export const ROADMAP_STEPS: RoadmapStepData[] = [

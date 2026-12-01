@@ -1,3 +1,10 @@
+/**
+ * GET / POST /api/cron/sync-case-studies
+ * Scheduled endpoint (Vercel Schedules) that syncs Retrofit Canada case studies
+ * into Supabase at most once every 30 days (or immediately with ?force=1),
+ * protected by Bearer CRON_SECRET auth, and revalidates cached Next.js pages.
+ */
+
 import { timingSafeEqual } from "node:crypto";
 import { revalidatePath, revalidateTag } from "next/cache";
 import { NextRequest, NextResponse } from "next/server";

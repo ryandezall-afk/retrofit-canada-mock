@@ -1,7 +1,12 @@
-// Runs the monthly Gemini rebate scan now: Gemini Search Grounding -> Supabase rebate_programs.
-//
-//   npm run sync:rebates                 (your local app; start `npm run dev` first)
-//   npm run sync:rebates -- https://your-app.vercel.app
+/**
+ * CLI trigger for the Canadian rebate sync: Official Canadian rebate pages + Gemini -> Supabase (`rebate_programs`).
+ *
+ * Usage:
+ *   npm run sync:rebates                      (local dev server; start `npm run dev` first)
+ *   npm run sync:rebates -- https://your-app.vercel.app
+ *
+ * Calls /api/cron/sync-rebates?force=1 with CRON_SECRET from .env.local.
+ */
 
 const target = (process.argv[2] ?? "http://localhost:3000").replace(/\/+$/, "");
 const secret = process.env.CRON_SECRET?.trim();

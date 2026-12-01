@@ -1,3 +1,8 @@
+/**
+ * Server-only Supabase queries for the public Case Studies library, filter facets,
+ * legacy slug aliases, and individual case-study detail pages.
+ */
+
 import "server-only"; // build error if a Client Component imports this file
 
 import { mapCaseStudy, rowToListItem } from "./mapper";

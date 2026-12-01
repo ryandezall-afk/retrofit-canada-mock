@@ -1,3 +1,8 @@
+/**
+ * Server-only loader that fetches full pre/post metrics, completed upgrades, and project
+ * narratives for top matched case studies so Gemini can ground its recommendations.
+ */
+
 import "server-only";
 
 import { mapCaseStudy } from "./mapper";

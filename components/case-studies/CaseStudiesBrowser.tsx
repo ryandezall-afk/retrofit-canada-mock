@@ -1,5 +1,10 @@
 "use client";
 
+/**
+ * Interactive Case Studies catalog providing client-side search, multi-facet filtering,
+ * year-range sliders, and sorting over the server-loaded Supabase dataset.
+ */
+
 import React, { useState, useMemo } from 'react';
 import Link from 'next/link';
 import type {

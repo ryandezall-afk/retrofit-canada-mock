@@ -1,3 +1,7 @@
+/**
+ * Section 6 (Goals & Budget) questions: top retrofit priorities, anticipated budget, financing interest, and timeline.
+ */
+
 import type { QuestionConfig } from "@/types";
 import { priorityOptions, toOptions } from "./helpers";
 

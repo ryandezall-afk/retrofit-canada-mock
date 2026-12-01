@@ -1,3 +1,8 @@
+/**
+ * Allowlisted official Canadian government, utility, and municipal rebate hosts,
+ * regional scan targets, and program validation constants.
+ */
+
 import type { RebateLevel, RebateStatus, RegionTarget } from "./types";
 
 const TRUSTED_EXACT_HOSTS = new Set([

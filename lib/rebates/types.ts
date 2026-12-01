@@ -1,3 +1,7 @@
+/**
+ * Shared TypeScript types for Canadian rebate program scanning, extraction, and Supabase sync.
+ */
+
 export type RebateLevel = "Federal" | "Provincial" | "Municipal" | "Utility";
 export type RebateStatus = "active" | "waitlist" | "closed";
 

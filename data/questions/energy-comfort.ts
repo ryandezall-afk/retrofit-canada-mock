@@ -1,3 +1,7 @@
+/**
+ * Section 5 (Energy & Comfort) questions: utility bills, comfort issues, and secondary heating sources.
+ */
+
 import type { QuestionConfig } from "@/types";
 import { toOptions } from "./helpers";
 

@@ -1,3 +1,7 @@
+/**
+ * Section 2 (Property Information) questions: postal code, ownership, home type, year built, and floor area.
+ */
+
 import type { QuestionConfig } from "@/types";
 import { HOUSE_TYPES } from "@/lib/case-studies/options";
 import { guideImage, officialOption, toOptions } from "./helpers";

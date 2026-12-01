@@ -1,3 +1,8 @@
+/**
+ * Barrel module combining all six Retrofit AI questionnaire sections in presentation order
+ * alongside visibility and validation helpers.
+ */
+
 import type { QuestionConfig } from "@/types";
 import { suitabilityQuestions } from "./suitability";
 import { propertyQuestions } from "./property";

@@ -1,3 +1,24 @@
+/**
+ * Retrofit AI Advisor — Gemini Structured Generation Client
+ *
+ * Builds a grounded prompt combining homeowner answers, full before/after specs from matched
+ * Retrofit Canada case studies, and active Canadian rebate programs from Supabase, then calls
+ * Gemini with a strict JSON `responseSchema`.
+ *
+ * Post-processing guarantees:
+ *   - `supportingCaseStudyIds` are validated against the matched case-study list.
+ *   - `eligibleRebates` are restricted strictly to verified Supabase rebate names.
+ *   - Any missing key, timeout, API error, or empty payload automatically falls back to
+ *     `buildFallbackAssessmentResult()` (`lib/advisor/fallback.ts`).
+ *
+ * Environment variables:
+ *   - `GEMINI_API_KEY`        API key (missing -> rule-based fallback)
+ *   - `GEMINI_MODEL`          Model name (default: `gemini-3.5-flash`)
+ *   - `GEMINI_TIMEOUT_MS`     Request timeout in ms (default: `55000`)
+ *   - `GEMINI_THINKING_LEVEL` Gemini thinking budget (`low` by default)
+ *   - `USE_MOCK_ASSESSMENT`   Set `"true"` to force fallback mode
+ */
+
 import { getMatchingRebatesAsync } from "@/lib/rebates";
 import {
   ASSESSMENT_DISCLAIMER,

@@ -1,3 +1,8 @@
+/**
+ * Renders the full breakdown of a single Retrofit Canada case study: hero stats,
+ * technical project metadata, before/after comparison tables, upgrades, team, narrative, and media.
+ */
+
 import React from "react";
 import Link from "next/link";
 import {

@@ -1,5 +1,11 @@
 "use client";
 
+/**
+ * Renders a single assessment question card supporting list, 3-column picture-tile grid,
+ * multi-choice with exclusive options, numeric/unit inputs, inline "Other" text inputs,
+ * and an accessible lightbox for guide illustrations and reference photos.
+ */
+
 import { Fragment, useState } from "react";
 import Image from "next/image";
 import { Check, Expand, X } from "lucide-react";

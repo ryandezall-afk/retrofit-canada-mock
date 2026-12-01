@@ -1,5 +1,9 @@
 'use client';
 
+/**
+ * News page displaying Retrofit Canada articles, research updates, and announcements.
+ */
+
 import React from 'react';
 import newsData from '@/data/news.json';
 

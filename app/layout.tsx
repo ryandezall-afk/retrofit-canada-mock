@@ -1,3 +1,7 @@
+/**
+ * Root application layout wrapping all pages with global fonts/styles, Navbar, and Footer.
+ */
+
 import type { Metadata } from 'next';
 import './globals.css';
 import { Navbar } from '@/components/layout/Navbar';

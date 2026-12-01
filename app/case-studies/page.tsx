@@ -1,3 +1,8 @@
+/**
+ * Case Studies library page (ISR daily). Loads active case studies from Supabase
+ * on the server and passes filter metadata to the interactive browser component.
+ */
+
 import CaseStudiesBrowser from "@/components/case-studies/CaseStudiesBrowser";
 import { buildFilterGroups, getCaseStudyListItems } from "@/lib/case-studies/queries";
 

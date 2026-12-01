@@ -1,5 +1,9 @@
 'use client';
 
+/**
+ * Contact page for general inquiries, case-study submissions, and API access requests.
+ */
+
 import React, { useState } from 'react';
 
 export default function ContactPage() {

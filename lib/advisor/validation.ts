@@ -1,3 +1,9 @@
+/**
+ * Server-side sanitization and validation for homeowner questionnaire submissions.
+ * Enforces option allowlists, caps free-text fields, strips hidden follow-ups, and
+ * truncates Canadian postal codes to their 3-character FSA before AI or logging use.
+ */
+
 import {
   OTHER_TEXT_MAX_LENGTH,
   assessmentQuestions,

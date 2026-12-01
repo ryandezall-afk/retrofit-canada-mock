@@ -1,3 +1,12 @@
+/**
+ * Core TypeScript definitions for the Retrofit Roadmap content, Retrofit AI questionnaire,
+ * case-study matching candidates, rebate programs, and generated advisor results.
+ */
+
+// ---------------------------------------------------------------------------
+// Roadmap
+// ---------------------------------------------------------------------------
+
 export interface RoadmapStepData {
   stepNumber: string;
   title: string;
@@ -8,6 +17,10 @@ export interface RoadmapStepData {
   tipsForSuccess: string[];
   commonPitfalls: string[];
 }
+
+// ---------------------------------------------------------------------------
+// Questionnaire
+// ---------------------------------------------------------------------------
 
 export type QuestionType = "single_choice" | "multi_choice" | "text" | "number";
 
@@ -95,6 +108,10 @@ export interface QuestionConfig {
   excludeSelectedFrom?: string;
   showIf?: QuestionCondition;
 }
+
+// ---------------------------------------------------------------------------
+// Case-Study Matching, Rebates & Assessment Results
+// ---------------------------------------------------------------------------
 
 export type DataSourceTag =
   | "retrofit_canada_api"

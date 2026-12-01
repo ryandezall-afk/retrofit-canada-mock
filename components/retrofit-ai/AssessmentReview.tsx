@@ -1,5 +1,10 @@
 "use client";
 
+/**
+ * Pre-submission summary screen grouping visible questionnaire answers by section
+ * with one-click section or per-question navigation back into the wizard.
+ */
+
 import { getOptionLabel, getVisibleQuestions } from "@/data/questions";
 import type { QuestionConfig, QuestionnaireAnswers } from "@/types";
 

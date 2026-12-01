@@ -1,3 +1,8 @@
+/**
+ * Server-only Supabase rebate queries with a 1-hour in-memory cache and deterministic
+ * fallback list when Supabase is unconfigured or unreachable.
+ */
+
 import "server-only";
 
 import { getSupabaseRebatesReader } from "@/lib/db/supabase";

@@ -1,5 +1,9 @@
 'use client';
 
+/**
+ * Sticky global navigation bar with active-route highlighting and mobile drawer.
+ */
+
 import React, { useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
