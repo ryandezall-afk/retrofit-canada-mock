@@ -3,7 +3,7 @@
  * Kept free of server code so Client Components can import these types.
  *
  * The "Scraped..." names come from the first version, which copied the website's pages.
- * The data now comes from Retrofit Canada's API (see lib/retrofit-canada/mapper.ts),
+ * The data now comes from Retrofit Canada's API (see lib/case-studies/mapper.ts),
  * mapped into the same shapes so the page components didn't need to change.
  */
 

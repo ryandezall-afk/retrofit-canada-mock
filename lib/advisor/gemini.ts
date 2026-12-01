@@ -1,10 +1,10 @@
 import { getMatchingRebatesAsync } from "@/lib/rebates";
 import {
   ASSESSMENT_DISCLAIMER,
-  buildMockAssessmentResult,
-} from "@/lib/server/mock-assessment";
-import type { CaseStudyPromptDetail } from "@/lib/server/case-study-context";
-import type { ValidatedAssessmentInput } from "@/lib/validation/assessment";
+  buildFallbackAssessmentResult,
+} from "./fallback";
+import type { CaseStudyPromptDetail } from "@/lib/case-studies/prompt-context";
+import type { ValidatedAssessmentInput } from "./validation";
 import type {
   MatchedCaseStudySummary,
   RebateProgramMatch,
@@ -234,7 +234,7 @@ export async function generateRetrofitAssessment(params: {
         ? "USE_MOCK_ASSESSMENT=true is enabled."
         : "GEMINI_API_KEY is not configured; using mock retrofit assessment fallback.";
 
-    return await buildMockAssessmentResult({
+    return await buildFallbackAssessmentResult({
       input,
       matchedCaseStudies,
       cacheMeta,
@@ -417,7 +417,7 @@ export async function generateRetrofitAssessment(params: {
     // Full reason goes to the server log only; the homeowner sees a plain message.
     console.error("[advisor] Gemini call failed; serving mock assessment.", message);
 
-    return await buildMockAssessmentResult({
+    return await buildFallbackAssessmentResult({
       input,
       matchedCaseStudies,
       cacheMeta,

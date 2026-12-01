@@ -6,7 +6,7 @@ import type {
   CaseStudyFilterGroup,
   CaseStudyFilterKey,
   CaseStudyListItem,
-} from '@/lib/case-study-types';
+} from '@/lib/case-studies/types';
 
 interface CaseStudiesBrowserProps {
   /** Published case studies, loaded from Supabase by app/case-studies/page.tsx. */

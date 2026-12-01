@@ -1,6 +1,6 @@
 # Retrofit AI guide pictures
 
-Pictures shown with the Retrofit AI questions (`data/questions.ts`) to help homeowners pick an answer.
+Pictures shown with the Retrofit AI questions (`data/questions/`) to help homeowners pick an answer.
 
 ## Illustrations in this folder
 

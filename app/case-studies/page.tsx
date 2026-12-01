@@ -1,5 +1,5 @@
-import CaseStudiesBrowser from "@/components/CaseStudiesBrowser";
-import { buildFilterGroups, getCaseStudyListItems } from "@/lib/case-studies";
+import CaseStudiesBrowser from "@/components/case-studies/CaseStudiesBrowser";
+import { buildFilterGroups, getCaseStudyListItems } from "@/lib/case-studies/queries";
 
 // Built once, then rebuilt at most daily (and right after each monthly sync).
 export const revalidate = 86400;

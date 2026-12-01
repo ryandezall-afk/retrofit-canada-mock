@@ -1,10 +1,10 @@
 import React from "react";
 import { notFound } from "next/navigation";
-import CaseStudyDetail from "@/components/CaseStudyDetail";
+import CaseStudyDetail from "@/components/case-studies/CaseStudyDetail";
 import {
   getAllCaseStudySlugs,
   getUnifiedCaseStudyBySlug,
-} from "@/lib/case-studies";
+} from "@/lib/case-studies/queries";
 
 // Built once, then rebuilt at most daily (and right after each monthly sync).
 // A case study added after the last build is built the first time someone opens it.

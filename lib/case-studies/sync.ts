@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { fetchAllCaseStudies, type ClientOptions } from "./client";
 import { toCaseStudyRow } from "./mapper";
-import type { RcCaseStudy } from "./types";
+import type { RcCaseStudy } from "./api-types";
 
 /** Retrofit Canada is called at most once per this many days (unless forced). */
 export const SYNC_INTERVAL_DAYS = 30;

@@ -1,8 +1,8 @@
 import { timingSafeEqual } from "node:crypto";
 import { revalidatePath, revalidateTag } from "next/cache";
 import { NextRequest, NextResponse } from "next/server";
-import { syncCaseStudies } from "@/lib/retrofit-canada/sync";
-import { CASE_STUDIES_CACHE_TAG, getSupabaseAdmin } from "@/lib/server/supabase";
+import { syncCaseStudies } from "@/lib/case-studies/sync";
+import { CASE_STUDIES_CACHE_TAG, getSupabaseAdmin } from "@/lib/db/supabase";
 
 // Never cache or pre-render this route; it must run every time it is called.
 export const dynamic = "force-dynamic";

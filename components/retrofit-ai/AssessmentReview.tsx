@@ -60,11 +60,7 @@ export default function AssessmentReview({
   answers,
   onEditQuestion,
 }: AssessmentReviewProps) {
-  const visibleQuestions = getVisibleQuestions(questions, answers).filter(
-    // Year built shows the exact year when "Enter exact year" is selected
-    (q) =>
-      !(q.id === "yearBuilt" && answers.yearBuilt === "Enter exact year")
-  );
+  const visibleQuestions = getVisibleQuestions(questions, answers);
 
   const groupedSections = visibleQuestions.reduce<
     { title: string; items: QuestionConfig[] }[]
@@ -142,7 +138,7 @@ export default function AssessmentReview({
 
         <p className="mt-2 text-sm text-slate-600">
           Submitting sends your home profile to our assessment API, matches
-          similar projects from the cached Mock Retrofit Canada database, and
+          similar projects from the cached Retrofit Canada database, and
           generates prioritized recommendations via Gemini AI (with automatic
           mock fallback if no Gemini API key is configured).
         </p>

@@ -24,7 +24,7 @@ import {
   syncRebatePrograms,
 } from "../lib/rebates/sync";
 import type { ScannedRebateProgram } from "../lib/rebates/types";
-import { getSupabaseAdmin, resetSupabaseClientsForTests } from "../lib/server/supabase";
+import { getSupabaseAdmin, resetSupabaseClientsForTests } from "../lib/db/supabase";
 
 let passed = 0;
 let failed = 0;

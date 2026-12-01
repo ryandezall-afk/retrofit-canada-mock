@@ -1,6 +1,6 @@
 import "server-only";
 
-import { getSupabaseRebatesReader } from "@/lib/server/supabase";
+import { getSupabaseRebatesReader } from "@/lib/db/supabase";
 import type { RebateProgramMatch } from "@/types";
 
 interface RebateRow {

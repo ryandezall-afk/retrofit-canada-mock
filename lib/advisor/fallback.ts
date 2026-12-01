@@ -1,6 +1,6 @@
 import { SLAB_ON_GRADE } from "@/data/questions";
 import { getFallbackRebates, getMatchingRebatesAsync } from "@/lib/rebates";
-import type { ValidatedAssessmentInput } from "@/lib/validation/assessment";
+import type { ValidatedAssessmentInput } from "./validation";
 import type {
   MatchedCaseStudySummary,
   RebateProgramMatch,
@@ -61,7 +61,7 @@ function estimateBaselineAnnualCost(input: ValidatedAssessmentInput): number {
   return Math.round(sqFt * 1.45);
 }
 
-export async function buildMockAssessmentResult(params: {
+export async function buildFallbackAssessmentResult(params: {
   input: ValidatedAssessmentInput;
   matchedCaseStudies: MatchedCaseStudySummary[];
   cacheMeta: RetrofitAssessmentResult["cacheMeta"];

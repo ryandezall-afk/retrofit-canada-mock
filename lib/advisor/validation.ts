@@ -6,7 +6,7 @@ import {
   isQuestionVisible,
   validateQuestion,
 } from "@/data/questions";
-import { inferProvinceFromPostalCode } from "@/lib/server/retrofit-canada-api";
+import { inferProvinceFromPostalCode } from "@/lib/case-studies/matching";
 import type { QuestionnaireAnswers } from "@/types";
 
 export interface ValidatedAssessmentInput {

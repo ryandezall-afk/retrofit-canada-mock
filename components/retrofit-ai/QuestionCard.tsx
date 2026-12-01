@@ -488,8 +488,11 @@ export default function QuestionCard({
           <button
             type="button"
             onClick={() => {
-              onChange("");
-              onUnknown?.();
+              if (onUnknown) {
+                onUnknown();
+              } else {
+                onChange("");
+              }
             }}
             className="mt-4 inline-block text-sm font-medium text-slate-500 underline hover:text-rc-red"
           >

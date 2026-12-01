@@ -1,15 +1,15 @@
 import "server-only"; // build error if a Client Component imports this file
 
-import { mapCaseStudy, rowToListItem } from "@/lib/retrofit-canada/mapper";
-import type { RcCaseStudy } from "@/lib/retrofit-canada/types";
-import { getSupabaseReader } from "@/lib/server/supabase";
+import { mapCaseStudy, rowToListItem } from "./mapper";
+import type { RcCaseStudy } from "./api-types";
+import { getSupabaseReader } from "@/lib/db/supabase";
 import type {
   CaseStudyFilterGroup,
   CaseStudyFilterKey,
   CaseStudyListItem,
   CaseStudyRow,
   UnifiedCaseStudy,
-} from "@/lib/case-study-types";
+} from "./types";
 
 export type {
   CaseStudyFilterGroup,
@@ -26,11 +26,11 @@ export type {
   ScrapedTeamMember,
   ScrapedUpgradeGroup,
   UnifiedCaseStudy,
-} from "@/lib/case-study-types";
+} from "./types";
 
 /**
  * Case studies come from the Supabase table public.case_studies, which the monthly sync fills from
- * Retrofit Canada's API (lib/retrofit-canada/sync.ts). Reads are cached by Next.js for a day and
+ * Retrofit Canada's API (lib/case-studies/sync.ts). Reads are cached by Next.js for a day and
  * refreshed right after each sync.
  *
  * If Supabase isn't configured (no SUPABASE_URL / SUPABASE_PUBLISHABLE_KEY), these return nothing

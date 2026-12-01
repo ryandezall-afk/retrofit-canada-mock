@@ -21,7 +21,7 @@ import type {
   ScrapedTeamMember,
   ScrapedUpgradeGroup,
   UnifiedCaseStudy,
-} from "@/lib/case-study-types";
+} from "./types";
 import {
   CLIMATE_ZONES,
   HOUSE_TYPES,
@@ -31,7 +31,7 @@ import {
   RETROFIT_TYPES,
   STRUCTURE_TYPES,
 } from "./options";
-import type { RcCaseStudy, RcFile } from "./types";
+import type { RcCaseStudy, RcFile } from "./api-types";
 
 export const PORTAL_ORIGIN = "https://portal.retrofitcanada.com";
 export const WEBSITE_ORIGIN = "https://retrofitcanada.com";

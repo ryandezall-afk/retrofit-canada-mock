@@ -3,7 +3,7 @@ import { revalidatePath, revalidateTag } from "next/cache";
 import { NextRequest, NextResponse } from "next/server";
 import { clearRebatesCache } from "@/lib/rebates/queries";
 import { syncRebatePrograms } from "@/lib/rebates/sync";
-import { REBATES_CACHE_TAG, getSupabaseAdmin } from "@/lib/server/supabase";
+import { REBATES_CACHE_TAG, getSupabaseAdmin } from "@/lib/db/supabase";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;

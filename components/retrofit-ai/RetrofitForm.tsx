@@ -243,11 +243,15 @@ export default function RetrofitForm({
       safeIndex < totalQuestions
     ) {
       setError(null);
+      const nextAnswers: QuestionnaireAnswers = {
+        ...answers,
+        [currentQuestion.id]: "",
+      };
       writeDraft({
-        answers,
+        answers: nextAnswers,
         currentIndex: safeIndex + 1,
         isComplete: false,
-        result,
+        result: null,
       });
       scrollToFormTop();
     }

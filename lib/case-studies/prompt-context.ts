@@ -1,8 +1,8 @@
 import "server-only";
 
-import { mapCaseStudy } from "@/lib/retrofit-canada/mapper";
-import type { RcCaseStudy } from "@/lib/retrofit-canada/types";
-import { getSupabaseReader } from "@/lib/server/supabase";
+import { mapCaseStudy } from "./mapper";
+import type { RcCaseStudy } from "./api-types";
+import { getSupabaseReader } from "@/lib/db/supabase";
 
 /**
  * Full detail on the few case studies that matched a homeowner, trimmed down to what Gemini

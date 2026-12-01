@@ -2,10 +2,10 @@ import { NextRequest, NextResponse } from "next/server";
 
 // Gemini can take a while to write a full plan; allow up to 60s on Vercel.
 export const maxDuration = 60;
-import { getCaseStudyDetailsForPrompt } from "@/lib/server/case-study-context";
-import { generateRetrofitAssessment } from "@/lib/server/gemini-advisor";
-import { findMatchingCaseStudies } from "@/lib/server/retrofit-canada-api";
-import { validateAssessmentSubmission } from "@/lib/validation/assessment";
+import { getCaseStudyDetailsForPrompt } from "@/lib/case-studies/prompt-context";
+import { generateRetrofitAssessment } from "@/lib/advisor/gemini";
+import { findMatchingCaseStudies } from "@/lib/case-studies/matching";
+import { validateAssessmentSubmission } from "@/lib/advisor/validation";
 
 export async function POST(request: NextRequest) {
   let body: unknown;

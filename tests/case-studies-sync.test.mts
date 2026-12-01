@@ -8,10 +8,10 @@ import { createPgliteFetch } from "./helpers/pglite-rest.mjs";
 import { createSupabaseLikeDb } from "./helpers/supabase-like-db.mjs";
 import { createFakeRetrofitCanadaApi, fictionalCaseStudies } from "./fixtures/retrofit-canada-api.mjs";
 import { GET as syncRoute } from "../app/api/cron/sync-case-studies/route";
-import { getCaseStudyListItems, getUnifiedCaseStudyBySlug, buildFilterGroups } from "../lib/case-studies";
-import { syncCaseStudies } from "../lib/retrofit-canada/sync";
-import { getSupabaseAdmin, resetSupabaseClientsForTests } from "../lib/server/supabase";
-import { findMatchingCaseStudies, getCachedCaseStudies } from "../lib/server/retrofit-canada-api";
+import { getCaseStudyListItems, getUnifiedCaseStudyBySlug, buildFilterGroups } from "../lib/case-studies/queries";
+import { syncCaseStudies } from "../lib/case-studies/sync";
+import { getSupabaseAdmin, resetSupabaseClientsForTests } from "../lib/db/supabase";
+import { findMatchingCaseStudies, getCachedCaseStudies } from "../lib/case-studies/matching";
 
 let passed = 0;
 let failed = 0;

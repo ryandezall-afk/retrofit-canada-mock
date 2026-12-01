@@ -14,7 +14,7 @@ import {
   Users,
   Video,
 } from "lucide-react";
-import type { UnifiedCaseStudy } from "@/lib/case-studies";
+import type { UnifiedCaseStudy } from "@/lib/case-studies/types";
 
 interface CaseStudyDetailProps {
   study: UnifiedCaseStudy;

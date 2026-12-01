@@ -19,14 +19,16 @@ A high-fidelity, complete web clone of **[Retrofit Canada](https://retrofitcanad
 ## 📁 Project Directory Structure
 
 ```
-capstone/
+retrofit-canada-mock/
 ├── app/
 │   ├── layout.tsx                     # Global Root Layout (Navbar & Footer wrapper)
 │   ├── page.tsx                       # Homepage (Hero, Roadmap preview, Featured Case Studies)
 │   ├── case-studies/
-│   │   ├── page.tsx                   # Case Study Library (loads from Supabase; UI in components/CaseStudiesBrowser.tsx)
+│   │   ├── page.tsx                   # Case Study Library (loads from Supabase; UI in components/case-studies/)
 │   │   └── [id]/
 │   │       └── page.tsx               # Dynamic individual case study breakdown with HOT2000 specs
+│   ├── retrofit-ai/
+│   │   └── page.tsx                   # Retrofit AI homeowner assessment wizard & report
 │   ├── the-retrofit-roadmap/
 │   │   └── page.tsx                   # The Retrofit Roadmap 6-step phased implementation guide
 │   ├── learn/
@@ -41,31 +43,39 @@ capstone/
 │   │   └── page.tsx                   # Contact form & API research access request
 │   ├── submit-project/
 │   │   └── page.tsx                   # Intake form for contractors, advisors, and owners
-│   ├── api/cron/
-│   │   ├── sync-case-studies/route.ts # Monthly sync: Retrofit Canada API -> Supabase (Vercel Schedules)
-│   │   └── sync-rebates/route.ts      # Monthly sync: Official Canadian rebate pages + Gemini -> Supabase
+│   ├── api/
+│   │   ├── advisor/route.ts           # Retrofit AI advisor endpoint (Gemini + rule-based fallback)
+│   │   └── cron/
+│   │       ├── sync-case-studies/route.ts # Monthly sync: Retrofit Canada API -> Supabase (Vercel Schedules)
+│   │       └── sync-rebates/route.ts      # Monthly sync: Official Canadian rebate pages + Gemini -> Supabase
 │   └── globals.css                    # Tailwind CSS directives
-├── lib/
-│   ├── case-studies.ts                # Reads case studies from Supabase (cached, server only)
-│   ├── rebates/                       # Modular rebate queries, trusted sources, scraper, Gemini extractor & sync
-│   ├── retrofit-canada/               # Retrofit Canada API client, mapper, case-study sync, dropdown options
-│   └── server/supabase.ts             # Supabase clients (publishable key = read, secret key = sync)
-├── supabase/migrations/               # SQL to create the case_studies and sync_runs tables
-├── tests/                             # npm test: database rules + full sync pipeline (no keys needed)
 ├── components/
-│   ├── Navbar.tsx                     # Top header matching Retrofit Canada navigation
-│   ├── Footer.tsx                     # Comprehensive footer with NRCan, SAIT, SSRIA & CEIP partners
-│   └── CaseStudyCard.tsx              # Card component with before/after GJ metrics & tags
+│   ├── layout/                        # Global shell (Navbar.tsx, Footer.tsx)
+│   ├── case-studies/                  # CaseStudy browser & detail view
+│   └── retrofit-ai/                   # Assessment wizard, question cards, review & results report
 ├── data/
-│   ├── case-studies.ts                # Real Canadian deep retrofit projects (Calgary, Edmonton, BC, ON)
+│   ├── questions/                     # Retrofit AI questionnaire split by section + validation helpers
 │   ├── roadmap.ts                     # Detailed 6-step Retrofit Roadmap data
-│   ├── news.ts                        # Articles & policy reports
-│   └── events.ts                      # Conferences & workshops
+│   ├── events.json                    # Conferences & workshops
+│   ├── learn.json                     # Educational topics & FAQs
+│   ├── news.json                      # Articles & policy reports
+│   └── team.json                      # Leadership & team profiles
+├── lib/
+│   ├── db/
+│   │   └── supabase.ts                # Supabase clients (publishable key = read, secret key = sync)
+│   ├── case-studies/                  # Retrofit Canada API client, mapper, sync, queries, matching & options
+│   ├── rebates/                       # Modular rebate queries, trusted sources, scraper, Gemini extractor & sync
+│   ├── advisor/                       # Input validation, Gemini advisor & rule-based fallback assessment
+│   └── utils.ts                       # Shared UI formatting helpers
+├── public/images/retrofit-ai/         # Custom SVG guide illustrations for Retrofit AI cards + CREDITS.md
+├── scripts/                           # Manual CLI triggers for case-study & rebate syncs
+├── supabase/migrations/               # SQL to create case_studies, sync_runs & rebate_programs tables
+├── tests/                             # npm test: database RLS rules + sync & rebate pipelines (no keys needed)
 ├── types/
-│   └── index.ts                       # TypeScript interfaces for all data entities
+│   └── index.ts                       # TypeScript interfaces for questionnaire & advisor entities
 ├── tailwind.config.js                 # Tailwind design tokens
 ├── tsconfig.json                      # Next.js TypeScript compiler options with `@/*` aliases
-├── package.json                       # Dependencies & scripts (`dev`, `build`, `start`, `lint`)
+├── package.json                       # Dependencies & scripts (`dev`, `build`, `start`, `lint`, `test`)
 └── README.md                          # Project documentation
 ```
 
@@ -140,7 +150,7 @@ Website pages + AI advisor ──> Supabase (publishable key, read-only) ──>
   (`is_active = false`), not deleted. Each run is logged in `sync_runs`.
 - If any download fails, nothing is changed and the next day's cron tries again.
 - `raw` keeps each record exactly as the API sent it; the detail page is built from it by
-  `lib/retrofit-canada/mapper.ts`, using the same labels and number formats as retrofitcanada.com.
+  `lib/case-studies/mapper.ts`, using the same labels and number formats as retrofitcanada.com.
 
 ### One-time setup
 

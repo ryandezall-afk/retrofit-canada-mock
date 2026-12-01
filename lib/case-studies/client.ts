@@ -2,7 +2,7 @@ import type {
   RcCaseStudy,
   RcCaseStudyListResponse,
   RcCaseStudyResponse,
-} from "./types";
+} from "./api-types";
 
 export const DEFAULT_RETROFIT_CANADA_API_BASE = "https://portal.retrofitcanada.com/api/v1";
 

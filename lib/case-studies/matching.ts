@@ -1,19 +1,19 @@
-import { getCaseStudyRows } from "@/lib/case-studies";
-import type { CaseStudyRow } from "@/lib/case-study-types";
+import { getCaseStudyRows } from "./queries";
+import type { CaseStudyRow } from "./types";
 import type {
+  CaseStudyMatchCandidate,
   MatchedCaseStudySummary,
-  MockCaseStudyRecord,
   QuestionnaireAnswers,
 } from "@/types";
 
 /**
  * Case studies for the advisor. They come from Supabase (filled monthly from Retrofit Canada's
- * API by lib/retrofit-canada/sync.ts) and are kept in this server's memory for an hour, so a
+ * API by lib/case-studies/sync.ts) and are kept in this server's memory for an hour, so a
  * busy hour costs one database read.
  */
 
 interface CacheState {
-  records: MockCaseStudyRecord[];
+  records: CaseStudyMatchCandidate[];
   lastSyncedAt: string;
   expiresAt: number;
   upstreamPings: number;
@@ -74,7 +74,7 @@ export function inferProvinceFromPostalCode(postalCode?: string): string {
   }
 }
 
-function toRecord(row: CaseStudyRow): MockCaseStudyRecord {
+function toRecord(row: CaseStudyRow): CaseStudyMatchCandidate {
   const hasMetrics = row.before_gj !== null || row.after_gj !== null || row.energy_savings_pct !== null;
   return {
     id: `rc-${row.id}`,
@@ -111,7 +111,7 @@ function toRecord(row: CaseStudyRow): MockCaseStudyRecord {
 export async function getCachedCaseStudies(options?: {
   forceRefresh?: boolean;
 }): Promise<{
-  records: MockCaseStudyRecord[];
+  records: CaseStudyMatchCandidate[];
   cached: boolean;
   lastSyncedAt: string;
   upstreamPings: number;
@@ -141,7 +141,7 @@ export async function getCachedCaseStudies(options?: {
 
   const loadPromise = (async (): Promise<CacheState> => {
     const previousLoads = existing?.upstreamPings ?? 0;
-    let records: MockCaseStudyRecord[];
+    let records: CaseStudyMatchCandidate[];
     let ttl = getCacheTtlMs();
     try {
       records = (await getCaseStudyRows()).map(toRecord);
